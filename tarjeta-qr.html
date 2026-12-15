@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Tarjeta QR Minimalista · Agustín 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/tarjeta.css" />
+</head>
+<body>
+  <div class="studio-layout">
+    <!-- Panel de personalización (se oculta al imprimir) -->
+    <aside class="controls-panel no-print">
+      <div class="controls-header">
+        <span class="controls-badge">TARJETA QR · 2027</span>
+        <h1>Tu tarjeta blanca y roja</h1>
+        <p>
+          Pegá acá el link de tu página cuando la subas, ajustá los textos si querés y descargala en alta calidad para imprimir o mandar.
+        </p>
+      </div>
+
+      <form id="qr-form" class="controls-form" autocomplete="off">
+        <div class="field">
+          <label for="input-url">Link al que apunta el código QR</label>
+          <input
+            id="input-url"
+            type="url"
+            placeholder="https://agustin-2027.netlify.app"
+            required
+          />
+          <small>Cuando publiques tu web gratis en Netlify o GitHub Pages, pegá ese link aquí.</small>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="input-label">Etiqueta superior</label>
+            <input id="input-label" type="text" maxlength="32" />
+          </div>
+          <div class="field">
+            <label for="input-footer">Pie de tarjeta</label>
+            <input id="input-footer" type="text" maxlength="28" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="input-title">Título principal</label>
+          <input id="input-title" type="text" maxlength="44" />
+        </div>
+
+        <div class="field">
+          <label for="input-subtitle">Subtítulo / indicación</label>
+          <input id="input-subtitle" type="text" maxlength="68" />
+        </div>
+
+        <div class="field">
+          <label>Estilo de detalles rojos</label>
+          <div class="segmented" role="radiogroup" aria-label="Estilo de tarjeta">
+            <button type="button" class="seg-btn is-active" data-style="editorial">Marco fino</button>
+            <button type="button" class="seg-btn" data-style="sello">Sello corazón</button>
+            <button type="button" class="seg-btn" data-style="minimal">Minimal</button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Color del QR</label>
+            <div class="segmented" role="radiogroup" aria-label="Color del código QR">
+              <button type="button" class="seg-btn is-active" data-qrcolor="red">Rojo</button>
+              <button type="button" class="seg-btn" data-qrcolor="black">Negro</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Corazón central</label>
+            <div class="segmented" role="radiogroup" aria-label="Corazón en el centro del QR">
+              <button type="button" class="seg-btn is-active" data-heart="yes">Sí</button>
+              <button type="button" class="seg-btn" data-heart="no">No</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions-stack">
+          <button id="btn-download-png" type="button" class="btn-main">
+            Descargar tarjeta PNG (Alta calidad)
+          </button>
+          <button id="btn-print" type="button" class="btn-secondary">
+            Imprimir / Guardar PDF
+          </button>
+          <a href="index.html" class="btn-link">
+            ← Abrir vista previa de la web
+          </a>
+        </div>
+      </form>
+    </aside>
+
+    <!-- Área de vista previa e impresión -->
+    <main class="preview-stage">
+      <div class="card-wrapper">
+        <canvas
+          id="card-canvas"
+          width="1200"
+          height="1800"
+          aria-label="Vista previa de la tarjeta blanca con detalles rojos y código QR"
+        ></canvas>
+      </div>
+      <p class="preview-caption no-print">
+        Formato postal 10 × 15 cm (1200 × 1800 px · 300 DPI) · Nivel de corrección de error alto (H) para escaneo rápido.
+      </p>
+    </main>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="js/qr-engine.js"></script>
+  <script src="js/tarjeta.js"></script>
+</body>
+</html>
