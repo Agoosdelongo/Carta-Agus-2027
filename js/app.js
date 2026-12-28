@@ -4,6 +4,12 @@
   const cfg = window.PROYECTO_CONFIG;
   if (!cfg) return;
 
+  // Asegurar siempre el tema blanco minimalista + rojo (limpia cualquier preferencia anterior)
+  document.documentElement.removeAttribute("data-theme");
+  try {
+    localStorage.removeItem("agus2027_theme");
+  } catch (_) {}
+
   // =========================================================
   // 1. POBLAR TEXTOS DESDE config.js
   // =========================================================
@@ -113,17 +119,21 @@
   }
 
   // =========================================================
-  // 2. NAVEGACIÓN ENTRE VISTAS (PORTADA -> CANCIONES -> SÍ)
+  // 2. NAVEGACIÓN ENTRE VISTAS (PORTADA -> SOUNDTRACK -> CONTRATO -> SÍ)
   // =========================================================
   const viewIntro = document.getElementById("view-intro");
   const viewSongs = document.getElementById("view-songs");
+  const viewContract = document.getElementById("view-contract");
   const viewYes = document.getElementById("view-yes");
 
-  const allViews = [viewIntro, viewSongs, viewYes];
+  const allViews = [viewIntro, viewSongs, viewContract, viewYes];
 
   function showView(targetView) {
-    if (targetView !== viewSongs) {
+    if (targetView !== viewContract) {
       resetNoButtonPosition();
+      resetTypewriterContract();
+    } else {
+      resetTypewriterContract();
     }
     allViews.forEach((v) => {
       if (!v) return;
@@ -138,6 +148,7 @@
 
   const btnGoSongs = document.getElementById("btn-go-songs");
   const btnBackIntro = document.getElementById("btn-back-intro");
+  const btnBackSongsFromContract = document.getElementById("btn-back-songs-from-contract");
 
   if (btnGoSongs) {
     btnGoSongs.addEventListener("click", () => showView(viewSongs));
@@ -145,51 +156,103 @@
   if (btnBackIntro) {
     btnBackIntro.addEventListener("click", () => showView(viewIntro));
   }
+  if (btnBackSongsFromContract) {
+    btnBackSongsFromContract.addEventListener("click", () => showView(viewSongs));
+  }
 
-  // Interactividad del joystick PS5 DualSense (el menú principal es el joystick; X pasa al siguiente menú)
+  // Interactividad avanzada del joystick PS5 DualSense:
+  // 1) Inclinación 3D interactiva (parallax) + brillo suave
+  // 2) Sticks L3 / R3 móviles de verdad (siguen puntero y se pueden arrastrar)
+  // 3) Ondas rojas expansivas al tocar cualquier botón
+  // 4) Animación de encendido tipo consola PS5 (Boot)
+  // 5) Símbolos PlayStation (△ ○ × □) y corazones flotando en el fondo
   const ps5Controller = document.getElementById("ps5-controller");
+  const ps5Glow = document.getElementById("ps5-glow");
+  const ps5Sheen = document.getElementById("ps5-sheen");
+  const ps5RipplesLayer = document.getElementById("ps5-ripples-layer");
   const ps5Feedback = document.getElementById("ps5-feedback");
   const ps5BtnX = document.getElementById("ps5-btn-x");
+  const stickL = document.getElementById("ps5-stick-l");
+  const stickR = document.getElementById("ps5-stick-r");
+  const stickLCap = document.getElementById("ps5-stick-l-cap");
+  const stickRCap = document.getElementById("ps5-stick-r-cap");
   let ps5FeedbackTimer = null;
 
-  const defaultPromptHTML = 'APRETÁ <span class="x-key-badge">×</span> EN EL JOYSTICK PARA CONTINUAR';
+  const xBadgeSVG =
+    '<span class="x-key-badge" aria-label="X"><svg viewBox="0 0 14 14" width="13" height="13" aria-hidden="true"><path d="M2.5 2.5 L11.5 11.5 M11.5 2.5 L2.5 11.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" /></svg></span>';
+  const defaultPromptHTML = `APRETÁ ${xBadgeSVG} EN EL JOYSTICK PARA CONTINUAR`;
 
   const ps5Messages = {
-    "△": "△ · APRETÁ × PARA ENTRAR",
-    "○": "○ · SIEMPRE CON VOS · APRETÁ ×",
-    "□": "□ · PLAYER 2 LISTO · APRETÁ ×",
-    "UP": "↑ · SUBÍ EL VOLUMEN · APRETÁ ×",
-    "DOWN": "↓ · MODO ROMÁNTICO · APRETÁ ×",
-    "LEFT": "← · RECUERDOS JUNTOS · APRETÁ ×",
-    "RIGHT": "→ · SIGUIENTE NIVEL · APRETÁ ×",
-    "L3": "L3 · DUALSENSE CONECTADO · APRETÁ ×",
-    "R3": "R3 · +100 DE AMOR · APRETÁ ×",
+    "△": "△ · APRETÁ X PARA ENTRAR",
+    "○": "○ · SIEMPRE CON VOS · APRETÁ X",
+    "□": "□ · PLAYER 2 LISTO · APRETÁ X",
+    "UP": "↑ · SUBÍ EL VOLUMEN · APRETÁ X",
+    "DOWN": "↓ · MODO ROMÁNTICO · APRETÁ X",
+    "LEFT": "← · RECUERDOS JUNTOS · APRETÁ X",
+    "RIGHT": "→ · SIGUIENTE NIVEL · APRETÁ X",
+    "L3": "L3 · STICK CONECTADO · APRETÁ X",
+    "R3": "R3 · +100 DE AMOR · APRETÁ X",
     "PS": "Te amo",
     "CREATE": "CREATE · GUARDANDO RECUERDO",
     "OPTIONS": "OPTIONS · CONTRATO 2027"
   };
+
+  function spawnPs5Ripple(svgX, svgY) {
+    if (!ps5RipplesLayer) return;
+    const ns = "http://www.w3.org/2000/svg";
+    const ring = document.createElementNS(ns, "circle");
+    ring.setAttribute("cx", String(svgX));
+    ring.setAttribute("cy", String(svgY));
+    ring.setAttribute("r", "24");
+    ring.setAttribute("class", "ps5-ripple-ring");
+    ps5RipplesLayer.appendChild(ring);
+    setTimeout(() => ring.remove(), 600);
+  }
+
+  function getElementSvgCenter(el) {
+    if (el.dataset.cx && el.dataset.cy) {
+      return { x: Number(el.dataset.cx), y: Number(el.dataset.cy) };
+    }
+    try {
+      const box = el.getBBox();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    } catch (_) {
+      return { x: 320, y: 180 };
+    }
+  }
 
   function triggerNextMenuFromX() {
     if (!ps5Controller) {
       showView(viewSongs);
       return;
     }
+    spawnPs5Ripple(794, 235);
     if (ps5BtnX) ps5BtnX.classList.add("is-pressed");
     ps5Controller.classList.add("flash-led");
     setTimeout(() => {
       if (ps5BtnX) ps5BtnX.classList.remove("is-pressed");
       ps5Controller.classList.remove("flash-led");
       showView(viewSongs);
-    }, 190);
+    }, 200);
   }
 
+  // Terminar clase de boot inicial después de la secuencia de encendido
+  let bootComplete = false;
   if (ps5Controller) {
+    setTimeout(() => {
+      ps5Controller.classList.remove("ps5-booting");
+      bootComplete = true;
+    }, 980);
+
     ps5Controller.querySelectorAll(".ps5-btn").forEach((el) => {
       el.addEventListener("click", () => {
         if (el.dataset.action === "next-menu") {
           triggerNextMenuFromX();
           return;
         }
+        const center = getElementSvgCenter(el);
+        spawnPs5Ripple(center.x, center.y);
+
         el.classList.add("is-pressed");
         ps5Controller.classList.add("flash-led");
         setTimeout(() => {
@@ -224,6 +287,281 @@
     }
   }
 
+  // Motor de inclinación 3D interactiva del joystick + sticks analógicos L3/R3 móviles
+  const tiltState = {
+    targetRx: 0,
+    targetRy: 0,
+    rx: 0,
+    ry: 0,
+    pointerNormX: 0,
+    pointerNormY: 0,
+    activeStick: null, // "L" | "R" | null
+    stickDragX: 0,
+    stickDragY: 0,
+    lX: 0,
+    lY: 0,
+    rX: 0,
+    rY: 0
+  };
+
+  function bindAnalogStick(stickEl, which) {
+    if (!stickEl) return;
+    const maxRadius = 11.5;
+    stickEl.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      try {
+        stickEl.setPointerCapture(e.pointerId);
+      } catch (_) {}
+      tiltState.activeStick = which;
+      updateStickFromPointer(stickEl, e.clientX, e.clientY, maxRadius);
+    });
+    stickEl.addEventListener("pointermove", (e) => {
+      if (tiltState.activeStick !== which) return;
+      updateStickFromPointer(stickEl, e.clientX, e.clientY, maxRadius);
+    });
+    const release = (e) => {
+      if (tiltState.activeStick !== which) return;
+      tiltState.activeStick = null;
+      tiltState.stickDragX = 0;
+      tiltState.stickDragY = 0;
+      try {
+        stickEl.releasePointerCapture(e.pointerId);
+      } catch (_) {}
+    };
+    stickEl.addEventListener("pointerup", release);
+    stickEl.addEventListener("pointercancel", release);
+  }
+
+  function updateStickFromPointer(stickEl, clientX, clientY, maxR) {
+    const r = stickEl.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const scaleToSvg = 66 / Math.max(20, r.width);
+    let dx = (clientX - cx) * scaleToSvg;
+    let dy = (clientY - cy) * scaleToSvg;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    tiltState.stickDragX = dx;
+    tiltState.stickDragY = dy;
+  }
+
+  bindAnalogStick(stickL, "L");
+  bindAnalogStick(stickR, "R");
+
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+      const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+      tiltState.pointerNormX = Math.max(-1, Math.min(1, nx));
+      tiltState.pointerNormY = Math.max(-1, Math.min(1, ny));
+      tiltState.targetRy = tiltState.pointerNormX * 4.8;
+      tiltState.targetRx = -tiltState.pointerNormY * 3.8;
+    },
+    { passive: true }
+  );
+
+  // Giroscopio sutil en celular
+  window.addEventListener(
+    "deviceorientation",
+    (e) => {
+      if (typeof e.gamma !== "number" || typeof e.beta !== "number") return;
+      const gx = Math.max(-1, Math.min(1, e.gamma / 32));
+      const gy = Math.max(-1, Math.min(1, (e.beta - 42) / 32));
+      tiltState.pointerNormX = gx;
+      tiltState.pointerNormY = gy;
+      tiltState.targetRy = gx * 4.5;
+      tiltState.targetRx = -gy * 3.5;
+    },
+    { passive: true }
+  );
+
+  window.addEventListener("pointerleave", () => {
+    tiltState.targetRx = 0;
+    tiltState.targetRy = 0;
+    tiltState.pointerNormX = 0;
+    tiltState.pointerNormY = 0;
+  });
+
+  // =========================================================
+  // FONDO ANIMADO PLAYSTATION (△ ○ × □ Y CORAZONCITOS)
+  // =========================================================
+  const ambientCanvas = document.getElementById("ps-ambient-canvas");
+  const ambientCtx = ambientCanvas ? ambientCanvas.getContext("2d") : null;
+  let ambientShapes = [];
+
+  function initAmbientShapes() {
+    if (!ambientCanvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    ambientCanvas.width = window.innerWidth * dpr;
+    ambientCanvas.height = window.innerHeight * dpr;
+    if (ambientCtx) ambientCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const count = window.innerWidth < 560 ? 18 : 28;
+    const kinds = ["tri", "cir", "cross", "sq", "heart"];
+    ambientShapes = Array.from({ length: count }, (_, idx) => {
+      const depth = 0.45 + Math.random() * 0.85;
+      return {
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        vy: -(12 + Math.random() * 18) * depth,
+        vx: (Math.random() - 0.5) * 8,
+        size: (8 + Math.random() * 8) * depth,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.45,
+        depth,
+        kind: kinds[idx % kinds.length],
+        isRed: idx % 3 === 0 || kinds[idx % kinds.length] === "heart",
+        alpha: 0.08 + depth * 0.09
+      };
+    });
+  }
+
+  window.addEventListener("resize", initAmbientShapes);
+  initAmbientShapes();
+
+  function drawAmbientSymbol(c, shape) {
+    const s = shape.size;
+    const color = shape.isRed ? "#C81E2B" : "#7F7376";
+    c.strokeStyle = color;
+    c.fillStyle = color;
+    c.lineWidth = Math.max(1.3, s * 0.14);
+    c.lineCap = "round";
+    c.lineJoin = "round";
+
+    if (shape.kind === "cir") {
+      c.beginPath();
+      c.arc(0, 0, s * 0.45, 0, Math.PI * 2);
+      c.stroke();
+    } else if (shape.kind === "sq") {
+      const half = s * 0.42;
+      c.strokeRect(-half, -half, half * 2, half * 2);
+    } else if (shape.kind === "cross") {
+      const half = s * 0.4;
+      c.beginPath();
+      c.moveTo(-half, -half);
+      c.lineTo(half, half);
+      c.moveTo(half, -half);
+      c.lineTo(-half, half);
+      c.stroke();
+    } else if (shape.kind === "tri") {
+      const r = s * 0.5;
+      c.beginPath();
+      c.moveTo(0, -r);
+      c.lineTo(r * 0.9, r * 0.75);
+      c.lineTo(-r * 0.9, r * 0.75);
+      c.closePath();
+      c.stroke();
+    } else {
+      // Corazoncito minimalista
+      const h = s * 0.45;
+      c.beginPath();
+      c.moveTo(0, h * 0.65);
+      c.bezierCurveTo(-h * 1.15, -h * 0.25, -h * 0.6, -h * 1.15, 0, -h * 0.4);
+      c.bezierCurveTo(h * 0.6, -h * 1.15, h * 1.15, -h * 0.25, 0, h * 0.65);
+      c.closePath();
+      c.fill();
+    }
+  }
+
+  let lastPsLoopTime = performance.now();
+  function animatePs5AndAmbient(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastPsLoopTime) / 1000));
+    lastPsLoopTime = now;
+    const t = now * 0.001;
+    const inIntro = viewIntro && viewIntro.classList.contains("view-active");
+
+    // 1. Actualizar partículas de fondo (△ ○ × □ y corazones)
+    if (ambientCtx) {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      ambientCtx.clearRect(0, 0, w, h);
+      const pxShift = tiltState.pointerNormX * 14;
+      const pyShift = tiltState.pointerNormY * 10;
+
+      for (const sh of ambientShapes) {
+        sh.y += sh.vy * dt;
+        sh.x += (sh.vx + Math.sin(t * 0.7 + sh.depth * 4) * 5) * dt;
+        sh.angle += sh.spin * dt;
+
+        if (sh.y < -30) {
+          sh.y = h + 26;
+          sh.x = Math.random() * w;
+        }
+        if (sh.x < -30) sh.x = w + 26;
+        if (sh.x > w + 30) sh.x = -26;
+
+        ambientCtx.save();
+        ambientCtx.globalAlpha = inIntro ? sh.alpha : sh.alpha * 0.55;
+        ambientCtx.translate(sh.x - pxShift * sh.depth, sh.y - pyShift * sh.depth);
+        ambientCtx.rotate(sh.angle);
+        drawAmbientSymbol(ambientCtx, sh);
+        ambientCtx.restore();
+      }
+    }
+
+    // 2. Flotación suave + inclinación natural y nítida (sin deformar el joystick) + sticks móviles
+    if (inIntro && ps5Controller && bootComplete) {
+      const smooth = 1 - Math.exp(-7.5 * dt);
+      const idleRx = Math.sin(t * 1.15) * 1.2;
+      const idleRy = Math.cos(t * 0.85) * 1.5;
+      tiltState.rx += (tiltState.targetRx + idleRx - tiltState.rx) * smooth;
+      tiltState.ry += (tiltState.targetRy + idleRy - tiltState.ry) * smooth;
+
+      const floatY = Math.sin(t * 1.65) * 4.5;
+      ps5Controller.style.transform =
+        `translateY(${floatY.toFixed(2)}px) rotateX(${tiltState.rx.toFixed(2)}deg) rotateY(${tiltState.ry.toFixed(2)}deg)`;
+
+      if (ps5Glow) {
+        ps5Glow.style.transform =
+          `translate(calc(-50% + ${(tiltState.ry * 2.0).toFixed(1)}px), calc(-50% + ${(-tiltState.rx * 1.8 + floatY * 0.45).toFixed(1)}px))`;
+      }
+
+      if (ps5Sheen) {
+        // Barrido suave de brillo sobre la carcasa
+        const sheenX = 240 + tiltState.ry * 26 + Math.sin(t * 0.9) * 50;
+        ps5Sheen.setAttribute("x", sheenX.toFixed(1));
+      }
+
+      // Sticks analógicos L3 y R3 siguen sutilmente al puntero o al arrastre directo!
+      const stickSmooth = 1 - Math.exp(-13 * dt);
+      const targetLX =
+        tiltState.activeStick === "L"
+          ? tiltState.stickDragX
+          : tiltState.pointerNormX * 6.5;
+      const targetLY =
+        tiltState.activeStick === "L"
+          ? tiltState.stickDragY
+          : tiltState.pointerNormY * 5.6;
+      const targetRX =
+        tiltState.activeStick === "R"
+          ? tiltState.stickDragX
+          : tiltState.pointerNormX * 6.5;
+      const targetRY =
+        tiltState.activeStick === "R"
+          ? tiltState.stickDragY
+          : tiltState.pointerNormY * 5.6;
+
+      tiltState.lX += (targetLX - tiltState.lX) * stickSmooth;
+      tiltState.lY += (targetLY - tiltState.lY) * stickSmooth;
+      tiltState.rX += (targetRX - tiltState.rX) * stickSmooth;
+      tiltState.rY += (targetRY - tiltState.rY) * stickSmooth;
+
+      if (stickLCap) {
+        stickLCap.setAttribute("transform", `translate(${tiltState.lX.toFixed(2)} ${tiltState.lY.toFixed(2)})`);
+      }
+      if (stickRCap) {
+        stickRCap.setAttribute("transform", `translate(${tiltState.rX.toFixed(2)} ${tiltState.rY.toFixed(2)})`);
+      }
+    }
+
+    requestAnimationFrame(animatePs5AndAmbient);
+  }
+  requestAnimationFrame(animatePs5AndAmbient);
+
   // Atajo de teclado: apretar X en la portada también avanza
   document.addEventListener("keydown", (e) => {
     if (
@@ -236,11 +574,31 @@
   });
 
   // =========================================================
-  // 3. REPRODUCTOR DE LAS 2 CANCIONES
+  // 3. REPRODUCTOR ÚNICO PS5 / SPOTIFY GAMER (2 VERSIONES + ⏮ ▶ ⏭)
   // =========================================================
-  const songsList = document.getElementById("songs-list");
-  const players = [];
-  let activePlayerIndex = -1;
+  const songs = Array.isArray(cfg.canciones) ? cfg.canciones : [];
+  const audio = new Audio();
+  audio.preload = "metadata";
+
+  let activePlayerIndex = 0;
+  let hasStartedPlayback = false;
+  let isSeeking = false;
+
+  const musicConsole = document.getElementById("ps5-music-player");
+  const playerStatusLabel = document.getElementById("player-status-label");
+  const playerTrackCounter = document.getElementById("player-track-counter");
+  const playerTrackTitle = document.getElementById("player-track-title");
+  const playerTrackNote = document.getElementById("player-track-note");
+  const playerSeek = document.getElementById("player-seek");
+  const playerTimeCurrent = document.getElementById("player-time-current");
+  const playerTimeDuration = document.getElementById("player-time-duration");
+  const playerPlayBtn = document.getElementById("player-play-btn");
+  const playerPrevBtn = document.getElementById("player-prev-btn");
+  const playerNextBtn = document.getElementById("player-next-btn");
+  const playerIconPlay = document.getElementById("player-icon-play");
+  const playerIconPause = document.getElementById("player-icon-pause");
+  const playerWarning = document.getElementById("player-warning");
+  const trackTabs = Array.from(document.querySelectorAll("#track-switcher .track-tab"));
 
   const miniPlayer = document.getElementById("mini-player");
   const miniToggle = document.getElementById("mini-player-toggle");
@@ -256,211 +614,199 @@
   }
 
   function syncMiniPlayer() {
+    if (!miniPlayer) return;
     const inSongsView = viewSongs && viewSongs.classList.contains("view-active");
-    if (activePlayerIndex === -1 || inSongsView) {
+    const song = songs[activePlayerIndex];
+    if (!hasStartedPlayback || !song || inSongsView) {
       miniPlayer.classList.remove("is-visible");
       miniPlayer.setAttribute("aria-hidden", "true");
       return;
     }
-    const current = players[activePlayerIndex];
-    miniTitle.textContent = current.song.titulo;
-    const isPlaying = !current.audio.paused;
+    miniTitle.textContent = song.titulo;
+    const isPlaying = !audio.paused;
     miniIconPlay.style.display = isPlaying ? "none" : "block";
     miniIconPause.style.display = isPlaying ? "block" : "none";
     miniPlayer.classList.add("is-visible");
     miniPlayer.setAttribute("aria-hidden", "false");
   }
 
-  function pauseOtherPlayers(exceptIdx) {
-    players.forEach((p, idx) => {
-      if (idx !== exceptIdx && !p.audio.paused) {
-        p.audio.pause();
+  function syncConsoleUI() {
+    const song = songs[activePlayerIndex];
+    const playing = !audio.paused;
+
+    if (musicConsole) musicConsole.classList.toggle("is-playing", playing);
+    if (playerIconPlay) playerIconPlay.style.display = playing ? "none" : "block";
+    if (playerIconPause) playerIconPause.style.display = playing ? "block" : "none";
+    if (playerStatusLabel) {
+      playerStatusLabel.textContent = playing
+        ? "REPRODUCIENDO AHORA"
+        : hasStartedPlayback
+          ? "EN PAUSA"
+          : "LISTO PARA ESCUCHAR";
+    }
+    if (playerTrackCounter) {
+      playerTrackCounter.textContent = `0${activePlayerIndex + 1} / 0${Math.max(1, songs.length)}`;
+    }
+    if (song) {
+      if (playerTrackTitle) playerTrackTitle.textContent = song.titulo;
+      if (playerTrackNote) playerTrackNote.textContent = song.nota || "";
+      if (playerPlayBtn) {
+        playerPlayBtn.setAttribute(
+          "aria-label",
+          playing ? `Pausar ${song.titulo}` : `Reproducir ${song.titulo}`
+        );
       }
+    }
+    trackTabs.forEach((tab, idx) => {
+      const active = idx === activePlayerIndex;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+    syncMiniPlayer();
+  }
+
+  function updateProgressUI() {
+    const duration = audio.duration || 0;
+    const current = audio.currentTime || 0;
+    const pct = duration > 0 ? (current / duration) * 100 : 0;
+    if (playerSeek) {
+      playerSeek.value = String(pct);
+      playerSeek.style.setProperty("--progress", `${pct}%`);
+    }
+    if (playerTimeCurrent) playerTimeCurrent.textContent = formatTime(current);
+    if (playerTimeDuration && duration > 0) playerTimeDuration.textContent = formatTime(duration);
+  }
+
+  function loadTrack(index, autoplay) {
+    if (!songs.length) return;
+    const nextIdx = ((index % songs.length) + songs.length) % songs.length;
+    const song = songs[nextIdx];
+    activePlayerIndex = nextIdx;
+    audio.src = song.archivo;
+    audio.load();
+    if (playerWarning) playerWarning.classList.remove("visible");
+    if (playerSeek) {
+      playerSeek.value = "0";
+      playerSeek.style.setProperty("--progress", "0%");
+    }
+    if (playerTimeCurrent) playerTimeCurrent.textContent = "0:00";
+    if (playerTimeDuration) playerTimeDuration.textContent = "0:00";
+    syncConsoleUI();
+
+    if (autoplay) {
+      hasStartedPlayback = true;
+      const p = audio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (playerWarning) playerWarning.classList.add("visible");
+          syncConsoleUI();
+        });
+      }
+    }
+  }
+
+  function togglePlayPause() {
+    if (!songs.length) return;
+    if (!audio.src) {
+      loadTrack(activePlayerIndex, true);
+      return;
+    }
+    if (audio.paused) {
+      hasStartedPlayback = true;
+      const p = audio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (playerWarning) playerWarning.classList.add("visible");
+          syncConsoleUI();
+        });
+      }
+    } else {
+      audio.pause();
+    }
+  }
+
+  audio.addEventListener("loadedmetadata", () => {
+    if (playerTimeDuration) playerTimeDuration.textContent = formatTime(audio.duration);
+  });
+
+  audio.addEventListener("timeupdate", () => {
+    if (!isSeeking) updateProgressUI();
+  });
+
+  audio.addEventListener("play", () => {
+    hasStartedPlayback = true;
+    syncConsoleUI();
+  });
+
+  audio.addEventListener("pause", syncConsoleUI);
+
+  audio.addEventListener("ended", () => {
+    // Al terminar una canción pasa automáticamente a la siguiente versión!
+    if (songs.length > 1) {
+      loadTrack(activePlayerIndex + 1, true);
+    } else {
+      syncConsoleUI();
+    }
+  });
+
+  if (playerPlayBtn) playerPlayBtn.addEventListener("click", togglePlayPause);
+  if (playerPrevBtn) {
+    playerPrevBtn.addEventListener("click", () => {
+      loadTrack(activePlayerIndex - 1, !audio.paused || hasStartedPlayback);
+    });
+  }
+  if (playerNextBtn) {
+    playerNextBtn.addEventListener("click", () => {
+      loadTrack(activePlayerIndex + 1, !audio.paused || hasStartedPlayback);
     });
   }
 
-  function createSongCard(song, index) {
-    const audio = new Audio();
-    audio.preload = "metadata";
-    audio.src = song.archivo;
-
-    const card = document.createElement("article");
-    card.className = "song-card";
-
-    card.innerHTML = `
-      <div class="song-top">
-        <button class="play-btn" type="button" aria-label="Reproducir ${song.titulo}">
-          <svg class="icon-play" viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-            <path d="M8 5v14l11-7z"/>
-          </svg>
-          <svg class="icon-pause" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style="display:none;">
-            <path d="M6 5h4v14H6zm8 0h4v14h-4z"/>
-          </svg>
-        </button>
-
-        <div class="song-meta">
-          <div class="song-track-row">
-            <span class="song-number">${song.numero || "0" + (index + 1)}</span>
-            <h2 class="song-title"></h2>
-          </div>
-          <p class="song-note"></p>
-        </div>
-
-        <div class="eq-bars" aria-hidden="true">
-          <span></span><span></span><span></span><span></span>
-        </div>
-      </div>
-
-      <div class="song-progress-wrap">
-        <span class="time-label time-current">0:00</span>
-        <input class="seek-slider" type="range" min="0" max="100" step="0.1" value="0" aria-label="Progreso de ${song.titulo}" />
-        <span class="time-label time-duration">0:00</span>
-      </div>
-
-      <div class="song-warning" role="status">
-        Todavía falta colocar el archivo <code>${song.archivo}</code> en la carpeta del proyecto.
-      </div>
-    `;
-
-    card.querySelector(".song-title").textContent = song.titulo;
-    card.querySelector(".song-note").textContent = song.nota || "";
-
-    const playBtn = card.querySelector(".play-btn");
-    const iconPlay = card.querySelector(".icon-play");
-    const iconPause = card.querySelector(".icon-pause");
-    const slider = card.querySelector(".seek-slider");
-    const timeCurrent = card.querySelector(".time-current");
-    const timeDuration = card.querySelector(".time-duration");
-    const warning = card.querySelector(".song-warning");
-
-    let hasError = false;
-    let isSeeking = false;
-
-    const updateProgressUI = () => {
-      const duration = audio.duration || 0;
-      const current = audio.currentTime || 0;
-      const pct = duration > 0 ? (current / duration) * 100 : 0;
-      slider.value = String(pct);
-      slider.style.setProperty("--progress", `${pct}%`);
-      timeCurrent.textContent = formatTime(current);
-      if (duration > 0) timeDuration.textContent = formatTime(duration);
-    };
-
-    const setPlayingState = (playing) => {
-      card.classList.toggle("is-playing", playing);
-      iconPlay.style.display = playing ? "none" : "block";
-      iconPause.style.display = playing ? "block" : "none";
-      playBtn.setAttribute(
-        "aria-label",
-        playing ? `Pausar ${song.titulo}` : `Reproducir ${song.titulo}`
-      );
-      syncMiniPlayer();
-    };
-
-    audio.addEventListener("loadedmetadata", () => {
-      hasError = false;
-      warning.classList.remove("visible");
-      timeDuration.textContent = formatTime(audio.duration);
-    });
-
-    audio.addEventListener("timeupdate", () => {
-      if (!isSeeking) updateProgressUI();
-    });
-
-    audio.addEventListener("play", () => {
-      activePlayerIndex = index;
-      setPlayingState(true);
-    });
-
-    audio.addEventListener("pause", () => {
-      setPlayingState(false);
-    });
-
-    audio.addEventListener("ended", () => {
-      setPlayingState(false);
-      slider.value = "0";
-      slider.style.setProperty("--progress", "0%");
-      timeCurrent.textContent = "0:00";
-    });
-
-    audio.addEventListener("error", () => {
-      hasError = true;
-    });
-
-    playBtn.addEventListener("click", () => {
-      if (audio.paused) {
-        pauseOtherPlayers(index);
-        const playPromise = audio.play();
-        if (playPromise && typeof playPromise.catch === "function") {
-          playPromise.catch(() => {
-            warning.classList.add("visible");
-            setPlayingState(false);
-          });
-        } else if (hasError) {
-          warning.classList.add("visible");
-        }
-      } else {
-        audio.pause();
+  trackTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const idx = Number(tab.dataset.trackIdx);
+      if (idx === activePlayerIndex) {
+        if (audio.paused) togglePlayPause();
+        return;
       }
+      loadTrack(idx, !audio.paused || hasStartedPlayback);
     });
+  });
 
-    slider.addEventListener("input", () => {
+  if (playerSeek) {
+    playerSeek.addEventListener("input", () => {
       isSeeking = true;
-      const pct = Number(slider.value);
-      slider.style.setProperty("--progress", `${pct}%`);
-      if (Number.isFinite(audio.duration) && audio.duration > 0) {
-        timeCurrent.textContent = formatTime((pct / 100) * audio.duration);
+      const pct = Number(playerSeek.value);
+      playerSeek.style.setProperty("--progress", `${pct}%`);
+      if (Number.isFinite(audio.duration) && audio.duration > 0 && playerTimeCurrent) {
+        playerTimeCurrent.textContent = formatTime((pct / 100) * audio.duration);
       }
     });
-
-    slider.addEventListener("change", () => {
-      const pct = Number(slider.value);
+    playerSeek.addEventListener("change", () => {
+      const pct = Number(playerSeek.value);
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
         audio.currentTime = (pct / 100) * audio.duration;
       }
       isSeeking = false;
     });
-
-    songsList.appendChild(card);
-    players.push({ song, audio, card });
-  }
-
-  if (songsList && Array.isArray(cfg.canciones)) {
-    cfg.canciones.forEach(createSongCard);
   }
 
   if (miniToggle) {
-    miniToggle.addEventListener("click", () => {
-      if (activePlayerIndex === -1) return;
-      const current = players[activePlayerIndex];
-      if (current.audio.paused) {
-        current.audio.play().catch(() => {});
-      } else {
-        current.audio.pause();
-      }
-    });
+    miniToggle.addEventListener("click", togglePlayPause);
+  }
+
+  if (songs.length > 0) {
+    loadTrack(0, false);
   }
 
   // =========================================================
-  // 4. BOTÓN "NECESITO QUE ME APRIETES" Y CARTA DESPLEGABLE
+  // 4. BOTÓN "NECESITO QUE ME APRIETES" -> MENÚ APARTE DEL CONTRATO
   // =========================================================
   const btnOpenLetter = document.getElementById("btn-open-letter");
-  const letterWrapper = document.getElementById("proposal-letter-wrapper");
 
-  if (btnOpenLetter && letterWrapper) {
+  if (btnOpenLetter && viewContract) {
     btnOpenLetter.addEventListener("click", () => {
-      const isOpen = letterWrapper.classList.toggle("is-open");
-      btnOpenLetter.classList.toggle("is-opened", isOpen);
-      btnOpenLetter.setAttribute("aria-expanded", String(isOpen));
-      letterWrapper.setAttribute("aria-hidden", String(!isOpen));
-
-      if (!isOpen) {
-        resetNoButtonPosition();
-      } else {
-        setTimeout(() => {
-          letterWrapper.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        }, 180);
-      }
+      resetNoButtonPosition();
+      showView(viewContract);
     });
   }
 
@@ -533,7 +879,8 @@
   }
 
   function escapeNoButton(pointerX, pointerY) {
-    if (!btnNo || !proposalFrame || !letterWrapper || !letterWrapper.classList.contains("is-open")) return;
+    if (isSavingContract) return;
+    if (!btnNo || !proposalFrame || !viewContract || !viewContract.classList.contains("view-active")) return;
     const now = performance.now();
     if (now - lastEscapeAt < 180) return;
     lastEscapeAt = now;
@@ -637,9 +984,9 @@
     window.addEventListener(
       "pointermove",
       (e) => {
+        if (isSavingContract) return;
         if (e.pointerType !== "mouse") return;
-        if (!letterWrapper || !letterWrapper.classList.contains("is-open")) return;
-        if (!viewSongs || !viewSongs.classList.contains("view-active")) return;
+        if (!viewContract || !viewContract.classList.contains("view-active")) return;
         const r = btnNo.getBoundingClientRect();
         if (r.width === 0 || r.height === 0) return;
         const pad = 26;
@@ -663,11 +1010,285 @@
   }
 
   // =========================================================
-  // 6. BOTÓN "SÍ" -> NUEVO APARTADO + CONFETI ROJO + FOTOS
+  // 6. SAVE ROOM TYPEWRITER + SELLO UMBRELLA + APARTADO "SÍ"
   // =========================================================
   const btnYes = document.getElementById("btn-yes");
   const btnBackSongs = document.getElementById("btn-back-songs");
   const btnMoreConfetti = document.getElementById("btn-more-confetti");
+  const twPaper = document.getElementById("tw-paper");
+  const twMachine = document.getElementById("tw-machine");
+  const twKeyS = document.getElementById("tw-key-s");
+  const twKeyI = document.getElementById("tw-key-i");
+  const twStriker = document.getElementById("tw-striker");
+  const twSigText = document.getElementById("tw-sig-text");
+  const twSaveNote = document.getElementById("tw-save-note");
+  const twCursor = document.getElementById("tw-cursor");
+  const decisionDock = document.getElementById("decision-dock");
+  const umbrellaStamp = document.getElementById("umbrella-stamp");
+  const saveRoomStatus = document.getElementById("save-room-status");
+  const rePropFeedback = document.getElementById("re-prop-feedback");
+  const propInkRibbon = document.getElementById("prop-ink-ribbon");
+  const propGreenHerb = document.getElementById("prop-green-herb");
+  const propWelcomeBanner = document.getElementById("prop-welcome-banner");
+  const reHerbSparkles = document.getElementById("re-herb-sparkles");
+
+  let isSavingContract = false;
+  let saveSequenceTimers = [];
+  let reFeedbackTimer = null;
+  let sfxCtx = null;
+
+  function getSfxContext() {
+    if (sfxCtx) {
+      if (sfxCtx.state === "suspended") sfxCtx.resume().catch(() => {});
+      return sfxCtx;
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    try {
+      sfxCtx = new AudioCtx();
+      return sfxCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function playTypewriterKeySound() {
+    const ctx = getSfxContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      // Clic mecánico seco tipo máquina de escribir vintage
+      const bufSize = Math.floor(ctx.sampleRate * 0.022);
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.22));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 1750 + Math.random() * 650;
+      filter.Q.value = 1.6;
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start(now);
+    } catch (_) {}
+  }
+
+  function playCarriageDingSound() {
+    const ctx = getSfxContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc1.type = "sine";
+      osc2.type = "triangle";
+      osc1.frequency.setValueAtTime(1920, now);
+      osc2.frequency.setValueAtTime(3840, now);
+      gain.gain.setValueAtTime(0.13, now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.48);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(ctx.destination);
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 0.5);
+      osc2.stop(now + 0.5);
+    } catch (_) {}
+  }
+
+  function playStampThudSound() {
+    const ctx = getSfxContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(135, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.18);
+
+      // Golpe seco del sello sobre el papel
+      const bufSize = Math.floor(ctx.sampleRate * 0.045);
+      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.2));
+      }
+      const slap = ctx.createBufferSource();
+      slap.buffer = buf;
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 650;
+      const sGain = ctx.createGain();
+      sGain.gain.setValueAtTime(0.22, now);
+      sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      slap.connect(lp);
+      lp.connect(sGain);
+      sGain.connect(ctx.destination);
+      slap.start(now);
+    } catch (_) {}
+  }
+
+  function playRePickupSound() {
+    const ctx = getSfxContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.setValueAtTime(880, now + 0.07);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    } catch (_) {}
+  }
+
+  function setReFeedback(text, highlight) {
+    if (!rePropFeedback) return;
+    if (reFeedbackTimer) clearTimeout(reFeedbackTimer);
+    rePropFeedback.textContent = text;
+    rePropFeedback.classList.toggle("is-highlight", Boolean(highlight));
+    if (highlight) {
+      reFeedbackTimer = setTimeout(() => {
+        if (!isSavingContract && rePropFeedback) {
+          rePropFeedback.textContent = "Save Room listo · Apretá SÍ abajo para firmar y guardar partida";
+          rePropFeedback.classList.remove("is-highlight");
+        }
+      }, 3600);
+    }
+  }
+
+  function triggerMachineClack() {
+    if (!twMachine) return;
+    twMachine.classList.remove("is-clacking");
+    void twMachine.offsetWidth;
+    twMachine.classList.add("is-clacking");
+    if (twStriker) {
+      twStriker.classList.remove("is-striking");
+      void twStriker.offsetWidth;
+      twStriker.classList.add("is-striking");
+    }
+  }
+
+  function pressMechanicalKey(keyEl, holdMs) {
+    if (!keyEl) return;
+    keyEl.classList.add("is-key-pressed");
+    const relId = setTimeout(() => {
+      keyEl.classList.remove("is-key-pressed");
+    }, holdMs || 240);
+    saveSequenceTimers.push(relId);
+  }
+
+  function resetTypewriterContract() {
+    isSavingContract = false;
+    saveSequenceTimers.forEach((id) => clearTimeout(id));
+    saveSequenceTimers = [];
+    if (twPaper) {
+      twPaper.classList.remove("is-feed-1", "is-feed-2", "is-feed-3", "is-stamp-hit");
+    }
+    if (decisionDock) {
+      decisionDock.classList.remove("is-locked");
+    }
+    if (twKeyS) twKeyS.classList.remove("is-key-pressed");
+    if (twKeyI) twKeyI.classList.remove("is-key-pressed");
+    if (twStriker) twStriker.classList.remove("is-striking");
+    if (twSigText) twSigText.textContent = "";
+    if (twSaveNote) twSaveNote.textContent = "";
+    if (twCursor) twCursor.classList.remove("is-done");
+    if (umbrellaStamp) {
+      umbrellaStamp.classList.remove("is-stamped");
+      umbrellaStamp.setAttribute("aria-hidden", "true");
+    }
+    if (saveRoomStatus) {
+      saveRoomStatus.textContent = "FINE";
+      saveRoomStatus.classList.remove("is-saving");
+    }
+    if (rePropFeedback) {
+      rePropFeedback.textContent = "Save Room listo · Apretá SÍ abajo para firmar y guardar partida";
+      rePropFeedback.classList.remove("is-highlight");
+    }
+  }
+
+  function spawnHerbSparkles() {
+    if (!reHerbSparkles) return;
+    reHerbSparkles.innerHTML = "";
+    for (let i = 0; i < 8; i++) {
+      const dot = document.createElement("span");
+      dot.className = "re-sparkle-dot";
+      dot.style.left = `${22 + Math.random() * 56}%`;
+      dot.style.top = `${15 + Math.random() * 45}%`;
+      dot.style.setProperty("--sx", `${Math.round((Math.random() - 0.5) * 34)}px`);
+      dot.style.animationDelay = `${i * 55}ms`;
+      if (i % 3 === 0) {
+        dot.style.background = "#C81E2B";
+        dot.style.boxShadow = "0 0 8px rgba(200, 30, 43, 0.55)";
+      }
+      reHerbSparkles.appendChild(dot);
+    }
+  }
+
+  if (propWelcomeBanner) {
+    propWelcomeBanner.addEventListener("click", () => {
+      playRePickupSound();
+      propWelcomeBanner.classList.remove("is-swaying");
+      void propWelcomeBanner.offsetWidth;
+      propWelcomeBanner.classList.add("is-swaying");
+      setReFeedback("R.P.D. · Bienvenido a tu Save Room 2027", true);
+    });
+  }
+
+  if (propInkRibbon) {
+    propInkRibbon.addEventListener("click", () => {
+      if (isSavingContract) return;
+      playRePickupSound();
+      propInkRibbon.classList.add("is-popped");
+      setTimeout(() => propInkRibbon.classList.remove("is-popped"), 220);
+      setReFeedback("Cinta de tinta ×∞ · Lista para guardar nuestro 2027 ♥", true);
+    });
+  }
+
+  if (propGreenHerb) {
+    propGreenHerb.addEventListener("click", () => {
+      if (isSavingContract) return;
+      playRePickupSound();
+      propGreenHerb.classList.add("is-popped");
+      setTimeout(() => propGreenHerb.classList.remove("is-popped"), 220);
+      spawnHerbSparkles();
+      setReFeedback("Hierba verde · Estado FINE — 100% energía para este 2027 ♥", true);
+    });
+  }
+
+  if (twMachine) {
+    twMachine.addEventListener("click", () => {
+      if (isSavingContract) return;
+      playTypewriterKeySound();
+      triggerMachineClack();
+      setReFeedback("Máquina lista · Apretá SÍ abajo para firmar y sellar la hoja", true);
+    });
+  }
 
   function openYesView() {
     if (noHideTimeout) clearTimeout(noHideTimeout);
@@ -679,7 +1300,92 @@
     launchRedConfetti();
   }
 
-  if (btnYes) btnYes.addEventListener("click", openYesView);
+  function runTypewriterSaveSequence() {
+    if (isSavingContract) return;
+    isSavingContract = true;
+
+    if (noHideTimeout) clearTimeout(noHideTimeout);
+    if (noCountdownInterval) clearInterval(noCountdownInterval);
+    noToast.classList.remove("is-visible", "shake");
+    noToast.setAttribute("aria-hidden", "true");
+    resetNoButtonPosition();
+
+    if (decisionDock) {
+      decisionDock.classList.add("is-locked");
+    }
+    if (saveRoomStatus) {
+      saveRoomStatus.textContent = "GUARDANDO...";
+      saveRoomStatus.classList.add("is-saving");
+    }
+    setReFeedback("Firmando contrato en la máquina de escribir...", true);
+
+    // 1) Se presiona la tecla física "S" -> golpea la cinta -> aparece "S" como firma
+    saveSequenceTimers.push(
+      setTimeout(() => {
+        if (!isSavingContract) return;
+        pressMechanicalKey(twKeyS, 280);
+        playTypewriterKeySound();
+        triggerMachineClack();
+        if (twPaper) twPaper.classList.add("is-feed-1");
+        if (twSigText) twSigText.textContent = "S";
+      }, 240)
+    );
+
+    // 2) Se presiona la tecla física "I" -> golpea la cinta -> completa la firma "SÍ"
+    saveSequenceTimers.push(
+      setTimeout(() => {
+        if (!isSavingContract) return;
+        pressMechanicalKey(twKeyI, 280);
+        playTypewriterKeySound();
+        triggerMachineClack();
+        if (twPaper) twPaper.classList.add("is-feed-2");
+        if (twSigText) twSigText.textContent = "SÍ";
+      }, 720)
+    );
+
+    // 3) Timbre de carro (DING!) + la hoja sale un poquito más mostrando la firma SÍ
+    saveSequenceTimers.push(
+      setTimeout(() => {
+        if (!isSavingContract) return;
+        playCarriageDingSound();
+        if (twCursor) twCursor.classList.add("is-done");
+        if (twPaper) twPaper.classList.add("is-feed-3");
+        if (twSaveNote) twSaveNote.textContent = "PARTIDA GUARDADA · 2027";
+      }, 1180)
+    );
+
+    // 4) Golpe seco del sello original de Umbrella Corporation sobre la hoja
+    saveSequenceTimers.push(
+      setTimeout(() => {
+        if (!isSavingContract) return;
+        playStampThudSound();
+        if (umbrellaStamp) {
+          umbrellaStamp.setAttribute("aria-hidden", "false");
+          umbrellaStamp.classList.add("is-stamped");
+        }
+        if (twPaper) {
+          twPaper.classList.remove("is-stamp-hit");
+          void twPaper.offsetWidth;
+          twPaper.classList.add("is-stamp-hit");
+        }
+        if (saveRoomStatus) {
+          saveRoomStatus.textContent = "GUARDADO ♥";
+        }
+        setReFeedback("¡Firmado y sellado por Umbrella! Abriendo tu carta...", true);
+      }, 1520)
+    );
+
+    // 5) Pausa para disfrutar la hoja firmada con "SÍ" + sello de Umbrella y abrir la carta final
+    saveSequenceTimers.push(
+      setTimeout(() => {
+        if (!isSavingContract) return;
+        isSavingContract = false;
+        openYesView();
+      }, 3350)
+    );
+  }
+
+  if (btnYes) btnYes.addEventListener("click", runTypewriterSaveSequence);
   if (btnBackSongs) btnBackSongs.addEventListener("click", () => showView(viewSongs));
   if (btnMoreConfetti) btnMoreConfetti.addEventListener("click", launchRedConfetti);
 

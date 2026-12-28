@@ -39,8 +39,8 @@ window.PROYECTO_CONFIG = {
     }
   ],
 
-  // Botón debajo de las canciones y carta desplegable
-  textoBotonCarta: "Necesito que me aprietes",
+  // Botón debajo de las canciones y carta de renovación
+  textoBotonCarta: "¡Apretame!",
   cartaPropuesta: {
     etiqueta: "CLÁUSULA ESPECIAL · 2027",
     titulo: "Renovación de contrato",
@@ -55,18 +55,20 @@ window.PROYECTO_CONFIG = {
   apartadoSi: {
     sello: "CONTRATO RENOVADO · 2027",
     titulo: "Sabía que ibas a decir que sí",
-    subtitulo: "Oficialmente renovado por un año más juntos.",
-    saludo: "Mi amor,",
+    subtitulo: "Oficialmente renovado un año más sin espacio personal.",
+    saludo: "Para mi persona favorita,",
     parrafosCarta: [
-      "Gracias por cada risa, cada abrazo y por hacer que todos los días a tu lado sean hermosos. Hice estas canciones pensando en vos y en todo lo lindo que construimos juntos, tanto las letras como la pista, es el detalle que más me dio miedo hacer, espero de verdad te gusten bebé, te amo muchísimo.",
-      "No hay nadie más con quien quiera compartir este 2027, los planes que vienen, las locuras de siempre y todos los momentos chiquitos que terminan siendo mis favoritos.",
+      "Gracias por cada risa, por los abrazos y por hacer que los días con vos sean mucho más lindos. Sé que este año no ha sido el mejor para nosotros y nos tocó vivir algo duro, pero que con mucho amor vamos sanando de a poco; quizás a mí me cueste la vida sanar ese dolor, pero te tengo a vos como mi mejor compañero y gracias por eso, bebé.",
+      "Te amo muchísimo.",
+      "Hice estas canciones pensando en vos en dos versiones, inglés y español —tanto las letras como la pista—. Sinceramente, es el detalle que más miedo me dio hacer, así que espero de corazón que te gusten mucho.",
+      "No hay nadie más con quien quiera compartir este 2027: los planes que vienen, las locuras de siempre y esos momentos chiquitos que al final terminan siendo mis favoritos.",
       {
         juego: "It Takes Two",
         imagenes: [
           { archivo: "assets/juegos/it-takes-two.jpg", titulo: "It Takes Two" }
         ],
         texto:
-          "Cuando jugamos a It Takes Two, entendí que somos el mejor equipo del mundo. Que por más que se nos vengan los problemas encima, que nos equivoquemos de camino o que nos caigamos mil veces en el mismo nivel, siempre encontramos la forma de resolverlo juntos y seguir avanzando."
+          "Jugando a It Takes Two me quedó clarísimo que somos el mejor equipo. Que por más que se nos complique el panorama, le erremos al camino o nos caigamos mil veces en el mismo nivel, siempre le encontramos la vuelta juntos y seguimos adelante."
       },
       {
         juego: "Unravel Two",
@@ -74,7 +76,23 @@ window.PROYECTO_CONFIG = {
           { archivo: "assets/juegos/unravel-two.jpg", titulo: "Unravel Two" }
         ],
         texto:
-          "Después pienso en Unravel Two, y siento que es el reflejo exacto de lo que somos: dos personas conectadas por un mismo hilo. A veces a uno le toca sostener al otro para que no caiga y otras veces impulsarnos para llegar más alto, pero siempre tirando para el mismo lado."
+          "Con Unravel Two me pasa parecido: siento que somos un poco eso, dos personas tirando del mismo hilo. A veces me toca sostenerte para que no te caigas, otras veces sos vos el que me impulsa para llegar más alto, pero siempre vamos para el mismo lado."
+      },
+      {
+        juego: "Dead Space",
+        imagenes: [
+          { archivo: "assets/juegos/dead-space.jpg", titulo: "Dead Space" }
+        ],
+        texto:
+          "Y aunque en Dead Space no jugué a la par tuya, disfruté un montón acompañarte, verte jugar y darte una mano cuando se complicaba o te perdías en el mapa. Y quiero que sepas que eso no es solo en los juegos: voy a estar ahí para acompañarte y darte una mano siempre en tu camino y en cada uno de tus logros."
+      },
+      {
+        juego: "Shadow of the Colossus",
+        imagenes: [
+          { archivo: "assets/juegos/shadow-of-the-colossus.jpg", titulo: "Shadow of the Colossus" }
+        ],
+        texto:
+          "En Shadow of the Colossus (donde admito que vos bajaste 11 colosos y yo 5, jajaja), más allá del marcador entendí algo re lindo: que no hace falta ser valiente todo el tiempo ni poder con todo sola. Cuando algo me da miedo, me supera o me agarra el pánico, saber que estás ahí para agarrar el joystick y ayudarme me da una paz enorme."
       },
       {
         juego: "Call of Duty · Mortal Kombat",
@@ -83,12 +101,12 @@ window.PROYECTO_CONFIG = {
           { archivo: "assets/juegos/mortal-kombat.jpg", titulo: "Mortal Kombat" }
         ],
         texto:
-          "Y bueno… después están Call of Duty y Mortal Kombat, donde nos olvidamos de ser equipo, nos matamos a tiros o me haces una fatality sin piedad, y nos enroscamos como si nos fuera la vida en eso, pero al final siempre terminamos muertos de risa."
+          "Y bueno… después están Call of Duty y Mortal Kombat, donde nos olvidamos de ser equipo, nos matamos a tiros o me metés un fatality sin piedad. Nos enroscamos como si nos fuera la vida en eso, pero al final siempre terminamos muertos de risa."
       },
-      "Gracias por ser mi compañero de aventuras, mi rival favorito y mi lugar seguro. No importa qué nivel nos toque pasar en la vida real ni qué tan difícil se ponga el mapa, mientras los dos podamos trabajar juntos, sé que siempre vamos a ganar.",
+      "Gracias por ser mi compañero de aventuras y mi rival favorito. No importa qué dificultades nos toque pasar afuera ni qué tan difícil se ponga la vida: mientras lo juguemos juntos, sé que siempre vamos a ganar.",
       {
         destacado: true,
-        texto: "¿Me lo prometés? Siempre vamos a luchar porque esto funcione."
+        texto: "Seamos como It Takes Two, siempre un equipo en todo!"
       },
       {
         destacado: true,

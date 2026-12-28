@@ -8,13 +8,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=Special+Elite&family=VT323&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
   <div class="top-accent-bar" aria-hidden="true"></div>
+  <canvas id="ps-ambient-canvas" aria-hidden="true"></canvas>
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
   <!-- Aviso emergente de 5 segundos cuando aprieta "No" -->
@@ -38,10 +39,20 @@
   <main id="view-intro" class="page-shell page-shell-centered view-active">
     <div class="dualsense-menu-shell">
       <div class="gamer-hud dualsense-hud" aria-hidden="true">
-        <span class="hud-pill">
-          <span class="hud-dot"></span>
-          vos mi P1 y yo P2 · <3
-        </span>
+        <div class="hud-xp-widget">
+          <div class="hud-xp-top">
+            <svg class="hud-xp-heart" viewBox="0 0 11 10" width="13" height="12" shape-rendering="crispEdges">
+              <path fill="#C81E2B" d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/>
+              <rect x="2" y="2" width="1" height="1" fill="#FBE6E8"/>
+            </svg>
+            <span class="hud-xp-lvl">LVL 2027</span>
+            <span class="hud-xp-tag">CO-OP</span>
+          </div>
+          <div class="hud-xp-bar">
+            <div class="hud-xp-fill"></div>
+            <div class="hud-xp-segments"></div>
+          </div>
+        </div>
         <span class="hud-hearts" title="Vida completa">
           <svg viewBox="0 0 11 10" width="16" height="15" shape-rendering="crispEdges">
             <path fill="#C81E2B" d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/>
@@ -59,289 +70,295 @@
       </div>
 
       <!-- Joystick PlayStation 5 DualSense que ES el menú principal -->
-      <div class="ps5-hero-stage">
-        <div class="ps5-glow" aria-hidden="true"></div>
+      <div id="ps5-tilt-stage" class="ps5-hero-stage">
+        <div id="ps5-glow" class="ps5-glow" aria-hidden="true"></div>
 
         <svg
           id="ps5-controller"
-          class="ps5-hero-svg"
-          viewBox="0 0 640 430"
+          class="ps5-hero-svg ps5-booting"
+          viewBox="0 0 960 608"
           role="region"
           aria-label="Menú principal en joystick PlayStation 5 DualSense. Apretá el botón X para entrar."
         >
           <defs>
-            <linearGradient id="shellWhite" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#FFFFFF" />
-              <stop offset="68%" stop-color="#F8F6F5" />
-              <stop offset="100%" stop-color="#ECE6E7" />
+            <linearGradient id="shellSheen" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
+              <stop offset="46%" stop-color="#FFFFFF" stop-opacity="0.34" />
+              <stop offset="54%" stop-color="#FFE6E9" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
             </linearGradient>
-            <linearGradient id="innerDark" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#282325" />
-              <stop offset="100%" stop-color="#161314" />
+            <!-- Luz especular curva del plástico del touchpad para integrar el texto -->
+            <linearGradient id="touchpadCurveLight" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.36" />
+              <stop offset="28%" stop-color="#FFFFFF" stop-opacity="0.06" />
+              <stop offset="76%" stop-color="#1D191A" stop-opacity="0.02" />
+              <stop offset="100%" stop-color="#1D191A" stop-opacity="0.1" />
             </linearGradient>
-            <linearGradient id="touchpadGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#FFFFFF" />
-              <stop offset="100%" stop-color="#FAF4F5" />
-            </linearGradient>
+            <!-- Sombra suave de contacto (Ambient Occlusion) de Agus sentado sobre el plástico -->
+            <radialGradient id="agusSeatShadowGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#1A1315" stop-opacity="0.52" />
+              <stop offset="55%" stop-color="#1A1315" stop-opacity="0.24" />
+              <stop offset="100%" stop-color="#1A1315" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="agusLegShadowGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#1A1315" stop-opacity="0.34" />
+              <stop offset="65%" stop-color="#1A1315" stop-opacity="0.12" />
+              <stop offset="100%" stop-color="#1A1315" stop-opacity="0" />
+            </radialGradient>
+            <!-- Goma realista 3D para los sticks móviles L3 y R3 -->
+            <radialGradient id="stickRubberCap" cx="42%" cy="34%" r="60%">
+              <stop offset="0%" stop-color="#4A4447" />
+              <stop offset="45%" stop-color="#292427" />
+              <stop offset="82%" stop-color="#1A1719" />
+              <stop offset="100%" stop-color="#110E10" />
+            </radialGradient>
+            <radialGradient id="stickInnerDish" cx="55%" cy="62%" r="55%">
+              <stop offset="0%" stop-color="#141113" />
+              <stop offset="75%" stop-color="#221E20" />
+              <stop offset="100%" stop-color="#353033" />
+            </radialGradient>
             <filter id="redGlow" x="-45%" y="-45%" width="190%" height="190%">
-              <feGaussianBlur stdDeviation="5" result="blur" />
+              <feGaussianBlur stdDeviation="6" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
               </feMerge>
             </filter>
-            <filter id="controllerShadow" x="-10%" y="-10%" width="120%" height="130%">
-              <feDropShadow dx="0" dy="20" stdDeviation="16" flood-color="#1D191A" flood-opacity="0.14" />
+            <filter id="softBlurAo" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="7" />
             </filter>
-            <clipPath id="dualSenseClip">
+            <filter id="controllerShadow" x="-10%" y="-10%" width="120%" height="130%">
+              <feDropShadow dx="0" dy="22" stdDeviation="18" flood-color="#1D191A" flood-opacity="0.18" />
+            </filter>
+            <clipPath id="touchpadClip">
+              <path d="M286 30 Q480 18 674 30 L652 214 Q648 242 618 242 L342 242 Q312 242 308 214 Z" />
+            </clipPath>
+            <clipPath id="dualSensePhotoClip">
               <path
-                d="M210 52
-                   C176 50 132 58 106 84
-                   C72 118 48 214 38 308
-                   C31 362 62 392 96 388
-                   C128 384 150 350 176 296
-                   C188 272 206 276 234 276
-                   L406 276
-                   C434 276 452 272 464 296
-                   C490 350 512 384 544 388
-                   C578 392 609 362 602 308
-                   C592 214 568 118 534 84
-                   C508 58 464 50 430 52
-                   L418 62 L222 62 Z"
+                d="M282 26 Q480 12 678 26 Q796 26 854 74 Q926 178 948 394 Q956 544 872 586 Q806 608 746 476 Q712 414 662 410 L298 410 Q248 414 214 476 Q154 608 88 586 Q4 544 12 394 Q34 178 106 74 Q164 26 282 26 Z"
               />
             </clipPath>
           </defs>
 
           <g filter="url(#controllerShadow)">
-            <!-- Triggers L1 / R1 (simétricos respecto a x=320) -->
-            <path d="M120 48 C150 32 194 30 218 40 L206 62 L110 68 Z" fill="#231F20" stroke="#161314" stroke-width="2.5" />
-            <path d="M520 48 C490 32 446 30 422 40 L434 62 L530 68 Z" fill="#231F20" stroke="#161314" stroke-width="2.5" />
-            <!-- Detalle rojo sutil en L1 / R1 -->
-            <path d="M128 47 C154 36 188 35 208 43" fill="none" stroke="#C81E2B" stroke-width="3" stroke-linecap="round" />
-            <path d="M512 47 C486 36 452 35 432 43" fill="none" stroke="#C81E2B" stroke-width="3" stroke-linecap="round" />
-
-            <!-- Cuerpo principal blanco DualSense (simétrico y suave) -->
-            <path
-              d="M210 52
-                 C176 50 132 58 106 84
-                 C72 118 48 214 38 308
-                 C31 362 62 392 96 388
-                 C128 384 150 350 176 296
-                 C188 272 206 276 234 276
-                 L406 276
-                 C434 276 452 272 464 296
-                 C490 350 512 384 544 388
-                 C578 392 609 362 602 308
-                 C592 214 568 118 534 84
-                 C508 58 464 50 430 52
-                 L418 62 L222 62 Z"
-              fill="url(#shellWhite)"
-              stroke="#D8CED0"
-              stroke-width="3"
-              stroke-linejoin="round"
+            <!-- Render 3D fotorrealista del PS5 DualSense (fallback automático si WebGL no está activo) -->
+            <image
+              id="ps5-fallback-img"
+              href="assets/joystick/dualsense-3d.png"
+              x="0"
+              y="0"
+              width="960"
+              height="608"
+              preserveAspectRatio="xMidYMid meet"
             />
 
-            <!-- Placa interior oscura DualSense (recortada exactamente al contorno de la carcasa) -->
-            <path
-              clip-path="url(#dualSenseClip)"
-              d="M192 210
-                 C192 184 212 176 240 176
-                 L400 176
-                 C428 176 448 184 448 210
-                 L482 340
-                 L158 340 Z"
-              fill="url(#innerDark)"
-            />
+            <!-- Barrido dinámico de luz especular sobre la carcasa -->
+            <g clip-path="url(#dualSensePhotoClip)" pointer-events="none">
+              <rect id="ps5-sheen" x="-300" y="0" width="320" height="620" transform="skewX(-22)" fill="url(#shellSheen)" opacity="0.55" />
+            </g>
 
-            <!-- Costuras sutiles en los mangos -->
-            <path d="M116 282 C104 320 92 352 78 378" fill="none" stroke="#DFD5D7" stroke-width="2.5" stroke-linecap="round" />
-            <path d="M524 282 C536 320 548 352 562 378" fill="none" stroke="#DFD5D7" stroke-width="2.5" stroke-linecap="round" />
-
-            <!-- Barras LED rojas DualSense bordeando el Touchpad -->
+            <!-- Barras LED rojas animadas (pulso + barrido de onda) sobre las ranuras del touchpad -->
             <path
               class="ps5-lightbar"
-              d="M206 58 L218 178"
+              d="M279 44 L306 212"
               fill="none"
-              stroke="#C81E2B"
-              stroke-width="6"
+              stroke="#E52635"
+              stroke-width="6.5"
               stroke-linecap="round"
               filter="url(#redGlow)"
+              pointer-events="none"
+            />
+            <path
+              class="ps5-lightbar-wave"
+              d="M279 44 L306 212"
+              fill="none"
+              stroke="#FF8A94"
+              stroke-width="3.6"
+              stroke-linecap="round"
+              pointer-events="none"
             />
             <path
               class="ps5-lightbar"
-              d="M434 58 L422 178"
+              d="M681 44 L654 212"
               fill="none"
-              stroke="#C81E2B"
-              stroke-width="6"
+              stroke="#E52635"
+              stroke-width="6.5"
               stroke-linecap="round"
               filter="url(#redGlow)"
+              pointer-events="none"
+            />
+            <path
+              class="ps5-lightbar-wave"
+              d="M681 44 L654 212"
+              fill="none"
+              stroke="#FF8A94"
+              stroke-width="3.6"
+              stroke-linecap="round"
+              pointer-events="none"
             />
 
-            <!-- Pantalla / Touchpad central con el texto del menú -->
-            <g class="ps5-touchpad-display">
+            <!-- Texto integrado sobre la superficie curva mate del Touchpad -->
+            <g class="ps5-touchpad-display" clip-path="url(#touchpadClip)" pointer-events="none">
+              <g class="ps5-touchpad-ink" transform="matrix(1, 0, 0, 0.96, 0, 6)">
+                <!-- Corazón pixelado rojo arriba en el touchpad -->
+                <g transform="translate(463 48) scale(3.1)" shape-rendering="crispEdges">
+                  <path fill="#C81E2B" d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/>
+                  <rect x="2" y="2" width="1" height="1" fill="#FBE6E8"/>
+                </g>
+                <text
+                  id="svg-intro-label"
+                  x="480"
+                  y="108"
+                  text-anchor="middle"
+                  fill="#B91A27"
+                  font-family="Silkscreen, monospace"
+                  font-size="16"
+                  font-weight="700"
+                  letter-spacing="1.8"
+                >
+                  PARA AGUS · 2027
+                </text>
+                <text
+                  id="svg-intro-title-1"
+                  x="480"
+                  y="148"
+                  text-anchor="middle"
+                  fill="#1E191B"
+                  font-family="Silkscreen, monospace"
+                  font-size="25"
+                  font-weight="700"
+                  letter-spacing="0.5"
+                >
+                  TENGO ALGO
+                </text>
+                <text
+                  id="svg-intro-title-2"
+                  x="480"
+                  y="179"
+                  text-anchor="middle"
+                  fill="#1E191B"
+                  font-family="Silkscreen, monospace"
+                  font-size="25"
+                  font-weight="700"
+                  letter-spacing="0.5"
+                >
+                  PARA VOS
+                </text>
+                <rect x="442" y="191" width="76" height="3.2" rx="1.5" fill="#C81E2B" />
+                <text
+                  id="svg-intro-detail"
+                  x="480"
+                  y="216"
+                  text-anchor="middle"
+                  fill="#4E4548"
+                  font-family="Silkscreen, monospace"
+                  font-size="12.5"
+                  font-weight="700"
+                  letter-spacing="0.8"
+                >
+                  UN PEQUEÑISIMO DETALLE
+                </text>
+              </g>
+              <!-- Gradiente de iluminación curva del plástico sobre la tinta impresa -->
               <path
-                d="M212 54 L428 54 L417 174 C416 181 410 185 403 185 L237 185 C230 185 224 181 223 174 Z"
-                fill="url(#touchpadGrad)"
-                stroke="#E5DADD"
-                stroke-width="2.2"
+                d="M286 30 Q480 18 674 30 L652 214 Q648 242 618 242 L342 242 Q312 242 308 214 Z"
+                fill="url(#touchpadCurveLight)"
               />
-              <!-- Corazón pixelado rojo arriba en el touchpad -->
-              <g transform="translate(309 64) scale(2)" shape-rendering="crispEdges">
-                <path fill="#C81E2B" d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/>
-                <rect x="2" y="2" width="1" height="1" fill="#FBE6E8"/>
-              </g>
-              <text
-                id="svg-intro-label"
-                x="320"
-                y="102"
-                text-anchor="middle"
-                fill="#C81E2B"
-                font-family="Silkscreen, monospace"
-                font-size="10.2"
-                font-weight="700"
-                letter-spacing="1.1"
-              >
-                PARA AGUS · 2027
-              </text>
-              <text
-                id="svg-intro-title-1"
-                x="320"
-                y="128"
-                text-anchor="middle"
-                fill="#1D191A"
-                font-family="Silkscreen, monospace"
-                font-size="15.5"
-                font-weight="700"
-              >
-                TENGO ALGO
-              </text>
-              <text
-                id="svg-intro-title-2"
-                x="320"
-                y="148"
-                text-anchor="middle"
-                fill="#1D191A"
-                font-family="Silkscreen, monospace"
-                font-size="15.5"
-                font-weight="700"
-              >
-                PARA VOS
-              </text>
-              <rect x="294" y="156" width="52" height="2.5" fill="#C81E2B" />
-              <text
-                id="svg-intro-detail"
-                x="320"
-                y="174"
-                text-anchor="middle"
-                fill="#6A5E61"
-                font-family="Silkscreen, monospace"
-                font-size="8.4"
-                font-weight="700"
-              >
-                UN PEQUEÑISIMO DETALLE
-              </text>
             </g>
 
-            <!-- Botón CREATE (izquierda del touchpad, simétrico con OPTIONS) -->
-            <g class="ps5-btn" data-btn="CREATE" role="button" tabindex="0" aria-label="Botón Create">
-              <circle cx="186" cy="90" r="18" fill="transparent" />
-              <g transform="translate(186 90) rotate(-10)">
-                <!-- 3 rayitas mínimas del ícono Create -->
-                <path d="M-5 -18 L-7 -22 M0 -19 L0 -24 M5 -18 L7 -22" stroke="#9B8E91" stroke-width="1.6" stroke-linecap="round" />
-                <rect x="-4.5" y="-12" width="9" height="24" rx="4.5" fill="#FFFFFF" stroke="#C8BCBF" stroke-width="2" />
-              </g>
+            <!-- Sombra de contacto (Ambient Occlusion) de Agus sentado en el hombro derecho -->
+            <g id="ps5-agus-contact-shadow" class="ps5-agus-contact-shadow" clip-path="url(#dualSensePhotoClip)" pointer-events="none">
+              <!-- Sombra densa justo bajo el asiento / muslos sobre el borde superior -->
+              <ellipse cx="682" cy="40" rx="54" ry="15" fill="url(#agusSeatShadowGrad)" filter="url(#softBlurAo)" />
+              <!-- Sombras difusas proyectadas por piernas y zapatillas sobre el plástico -->
+              <ellipse cx="658" cy="86" rx="19" ry="30" fill="url(#agusLegShadowGrad)" filter="url(#softBlurAo)" />
+              <ellipse cx="704" cy="86" rx="19" ry="30" fill="url(#agusLegShadowGrad)" filter="url(#softBlurAo)" />
+              <!-- Sombras suaves pegadas justo debajo de las suelas -->
+              <ellipse cx="656" cy="112" rx="18" ry="9" fill="url(#agusSeatShadowGrad)" />
+              <ellipse cx="706" cy="112" rx="18" ry="9" fill="url(#agusSeatShadowGrad)" />
             </g>
 
-            <!-- Botón OPTIONS / PAUSA (derecha del touchpad, espejo exacto de CREATE) -->
-            <g class="ps5-btn" data-btn="OPTIONS" role="button" tabindex="0" aria-label="Botón Pausa Options">
-              <circle cx="454" cy="90" r="18" fill="transparent" />
-              <g transform="translate(454 90) rotate(10)">
-                <!-- 3 líneas horizontales del ícono Pausa / Options -->
-                <path d="M-5 -23 H5 M-5 -19.5 H5 M-5 -16 H5" stroke="#9B8E91" stroke-width="1.6" stroke-linecap="round" />
-                <rect x="-4.5" y="-12" width="9" height="24" rx="4.5" fill="#FFFFFF" stroke="#C8BCBF" stroke-width="2" />
-              </g>
+            <!-- Botones interactivos invisibles + feedback visual 1:1 sobre el render 3D -->
+            <!-- CREATE (izquierda del touchpad) -->
+            <g class="ps5-btn ps5-hit" data-btn="CREATE" data-cx="250" data-cy="84" role="button" tabindex="0" aria-label="Botón Create">
+              <rect x="226" y="50" width="48" height="68" rx="18" fill="transparent" />
             </g>
 
-            <!-- D-Pad Izquierdo (centrado en x=136, y=144) -->
+            <!-- OPTIONS / PAUSA (derecha del touchpad) -->
+            <g class="ps5-btn ps5-hit" data-btn="OPTIONS" data-cx="710" data-cy="84" role="button" tabindex="0" aria-label="Botón Pausa Options">
+              <rect x="686" y="50" width="48" height="68" rx="18" fill="transparent" />
+            </g>
+
+            <!-- D-Pad Izquierdo -->
             <g class="ps5-dpad">
-              <path class="ps5-btn" data-btn="UP" d="M126 104 L146 104 L146 128 L136 137 L126 128 Z" fill="#FFFFFF" stroke="#CFC4C6" stroke-width="2.2" stroke-linejoin="round" />
-              <path class="ps5-btn" data-btn="DOWN" d="M126 184 L146 184 L146 160 L136 151 L126 160 Z" fill="#FFFFFF" stroke="#CFC4C6" stroke-width="2.2" stroke-linejoin="round" />
-              <path class="ps5-btn" data-btn="LEFT" d="M96 134 L120 134 L129 144 L120 154 L96 154 Z" fill="#FFFFFF" stroke="#CFC4C6" stroke-width="2.2" stroke-linejoin="round" />
-              <path class="ps5-btn" data-btn="RIGHT" d="M176 134 L152 134 L143 144 L152 154 L176 154 Z" fill="#FFFFFF" stroke="#CFC4C6" stroke-width="2.2" stroke-linejoin="round" />
-              <!-- Flechitas rojas -->
-              <polygon points="136,112 130.5,120 141.5,120" fill="#C81E2B" pointer-events="none" />
-              <polygon points="136,176 130.5,168 141.5,168" fill="#C81E2B" pointer-events="none" />
-              <polygon points="104,144 112,138.5 112,149.5" fill="#C81E2B" pointer-events="none" />
-              <polygon points="168,144 160,138.5 160,149.5" fill="#C81E2B" pointer-events="none" />
+              <circle class="ps5-btn ps5-hit" data-btn="UP" data-cx="166" data-cy="136" cx="166" cy="136" r="28" fill="transparent" />
+              <circle class="ps5-btn ps5-hit" data-btn="DOWN" data-cx="166" data-cy="216" cx="166" cy="216" r="28" fill="transparent" />
+              <circle class="ps5-btn ps5-hit" data-btn="LEFT" data-cx="126" data-cy="176" cx="126" cy="176" r="28" fill="transparent" />
+              <circle class="ps5-btn ps5-hit" data-btn="RIGHT" data-cx="206" data-cy="176" cx="206" cy="176" r="28" fill="transparent" />
             </g>
 
-            <!-- Botones de Acción PlayStation (espejo exacto en x=504, y=144, bien contenidos) -->
+            <!-- Botones de Acción PlayStation (△ ○ □ ×) -->
             <g class="ps5-face-buttons">
-              <!-- Triángulo (arriba) -->
-              <g class="ps5-btn" data-btn="△">
-                <circle cx="504" cy="110" r="18" fill="#FFFFFF" stroke="#CFC4C6" stroke-width="2.2" />
-                <polygon points="504,100 512.5,115.5 495.5,115.5" fill="none" stroke="#C81E2B" stroke-width="2.4" stroke-linejoin="round" />
-              </g>
-              <!-- Círculo (derecha) -->
-              <g class="ps5-btn" data-btn="○">
-                <circle cx="538" cy="144" r="18" fill="#FFFFFF" stroke="#CFC4C6" stroke-width="2.2" />
-                <circle cx="538" cy="144" r="7.5" fill="none" stroke="#C81E2B" stroke-width="2.4" />
-              </g>
-              <!-- Cuadrado (izquierda) -->
-              <g class="ps5-btn" data-btn="□">
-                <circle cx="470" cy="144" r="18" fill="#FFFFFF" stroke="#CFC4C6" stroke-width="2.2" />
-                <rect x="463" y="137" width="14" height="14" rx="1.5" fill="none" stroke="#1D191A" stroke-width="2.4" />
-              </g>
+              <circle class="ps5-btn ps5-hit" data-btn="△" data-cx="794" data-cy="117" cx="794" cy="117" r="34" fill="transparent" />
+              <circle class="ps5-btn ps5-hit" data-btn="○" data-cx="852" data-cy="176" cx="852" cy="176" r="34" fill="transparent" />
+              <circle class="ps5-btn ps5-hit" data-btn="□" data-cx="735" data-cy="176" cx="735" cy="176" r="34" fill="transparent" />
 
-              <!-- BOTÓN X (abajo) — PASA AL SIGUIENTE MENÚ -->
+              <!-- BOTÓN X — PASA AL SIGUIENTE MENÚ -->
               <g
                 id="ps5-btn-x"
                 class="ps5-btn ps5-btn-x"
                 data-action="next-menu"
+                data-cx="794"
+                data-cy="235"
                 role="button"
                 tabindex="0"
                 aria-label="Apretar botón X para pasar al siguiente menú"
               >
                 <!-- Área táctil amplia invisible para móvil -->
-                <circle cx="504" cy="178" r="32" fill="transparent" />
-                <!-- Anillo pulsante rojo -->
-                <circle class="x-pulse-ring" cx="504" cy="178" r="20" fill="none" stroke="#C81E2B" stroke-width="2.8" />
-                <!-- Botón X rojo protagonista -->
-                <circle cx="504" cy="178" r="19.5" fill="#C81E2B" stroke="#94121D" stroke-width="2.4" filter="url(#redGlow)" />
-                <path d="M497 171 L511 185 M511 171 L497 185" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+                <circle cx="794" cy="235" r="46" fill="transparent" />
+                <!-- Anillo pulsante rojo invitando a apretar X -->
+                <circle class="x-pulse-ring" cx="794" cy="235" r="31" fill="none" stroke="#E02433" stroke-width="3.8" />
+                <!-- Brillo suave interactivo en hover -->
+                <circle class="x-hover-glow" cx="794" cy="235" r="30" fill="rgba(255, 255, 255, 0.14)" opacity="0" />
               </g>
             </g>
 
-            <!-- Stick Analógico Izquierdo (espejo en x=234, y=236) -->
-            <g class="ps5-btn" data-btn="L3">
-              <circle cx="234" cy="236" r="33" fill="#181516" stroke="#3D3537" stroke-width="2.4" />
-              <circle cx="234" cy="236" r="23.5" fill="#2A2426" stroke="#C81E2B" stroke-width="2.1" />
-              <circle cx="234" cy="236" r="15" fill="#1F1B1C" />
-            </g>
-
-            <!-- Stick Analógico Derecho (espejo en x=406, y=236) -->
-            <g class="ps5-btn" data-btn="R3">
-              <circle cx="406" cy="236" r="33" fill="#181516" stroke="#3D3537" stroke-width="2.4" />
-              <circle cx="406" cy="236" r="23.5" fill="#2A2426" stroke="#C81E2B" stroke-width="2.1" />
-              <circle cx="406" cy="236" r="15" fill="#1F1B1C" />
-            </g>
-
-            <!-- Parlante central + Botón PS corazón ("Te amo") + LED de mute -->
-            <g fill="#5C5255">
-              <circle cx="308" cy="204" r="1.8" />
-              <circle cx="314" cy="204" r="1.8" />
-              <circle cx="320" cy="204" r="1.8" />
-              <circle cx="326" cy="204" r="1.8" />
-              <circle cx="332" cy="204" r="1.8" />
-            </g>
-            <g class="ps5-btn ps5-btn-ps" data-btn="PS" role="button" tabindex="0" aria-label="Botón PlayStation">
-              <circle cx="320" cy="234" r="24" fill="transparent" />
-              <circle cx="320" cy="234" r="15" fill="#2C2628" stroke="#473E40" stroke-width="2" />
-              <g transform="translate(312.5 227.2) scale(1.36)" shape-rendering="crispEdges">
-                <path fill="#C81E2B" d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/>
+            <!-- Stick Analógico Izquierdo L3 (móvil de verdad con goma 3D!) -->
+            <g id="ps5-stick-l" class="ps5-btn ps5-stick" data-btn="L3" data-cx="334" data-cy="326">
+              <circle cx="334" cy="326" r="56" fill="transparent" />
+              <g id="ps5-stick-l-cap" class="ps5-stick-cap">
+                <circle cx="334" cy="326" r="37" fill="url(#stickRubberCap)" stroke="#110E10" stroke-width="2" />
+                <circle cx="334" cy="326" r="28" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4" stroke-dasharray="2.5 2.5" />
+                <circle cx="334" cy="326" r="23" fill="url(#stickInnerDish)" />
               </g>
             </g>
-            <rect x="309" y="259" width="22" height="4.5" rx="2.2" fill="#C81E2B" filter="url(#redGlow)" />
+
+            <!-- Stick Analógico Derecho R3 (móvil de verdad con goma 3D!) -->
+            <g id="ps5-stick-r" class="ps5-btn ps5-stick" data-btn="R3" data-cx="626" data-cy="326">
+              <circle cx="626" cy="326" r="56" fill="transparent" />
+              <g id="ps5-stick-r-cap" class="ps5-stick-cap">
+                <circle cx="626" cy="326" r="37" fill="url(#stickRubberCap)" stroke="#110E10" stroke-width="2" />
+                <circle cx="626" cy="326" r="28" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4" stroke-dasharray="2.5 2.5" />
+                <circle cx="626" cy="326" r="23" fill="url(#stickInnerDish)" />
+              </g>
+            </g>
+
+            <!-- Botón PS corazón ("Te amo") -->
+            <g
+              id="ps5-btn-ps"
+              class="ps5-btn ps5-btn-ps ps5-hit"
+              data-btn="PS"
+              data-cx="480"
+              data-cy="326"
+              role="button"
+              tabindex="0"
+              aria-label="Botón PlayStation corazón"
+            >
+              <circle cx="480" cy="326" r="36" fill="transparent" />
+            </g>
+
+            <!-- Capa dinámica de ondas rojas LED al tocar botones -->
+            <g id="ps5-ripples-layer" pointer-events="none"></g>
           </g>
         </svg>
       </div>
@@ -349,7 +366,13 @@
       <!-- Indicación minimalista debajo del joystick -->
       <div class="ps5-prompt-bar">
         <p id="ps5-feedback" class="ps5-prompt-text" aria-live="polite">
-          APRETÁ <span class="x-key-badge">×</span> EN EL JOYSTICK PARA CONTINUAR
+          APRETÁ
+          <span class="x-key-badge" aria-label="X">
+            <svg viewBox="0 0 14 14" width="13" height="13" aria-hidden="true">
+              <path d="M2.5 2.5 L11.5 11.5 M11.5 2.5 L2.5 11.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
+            </svg>
+          </span>
+          EN EL JOYSTICK PARA CONTINUAR
         </p>
         <p id="intro-subtitle" class="ps5-prompt-sub">
           Ponete auriculares antes de abrirlo.
@@ -359,97 +382,291 @@
   </main>
 
   <!-- =========================================================
-       VISTA 2: LAS 2 CANCIONES + BOTÓN "NECESITO QUE ME APRIETES"
+       VISTA 2: REPRODUCTOR PS5 / SPOTIFY GAMER UNIFICADO
        ========================================================= -->
-  <section id="view-songs" class="page-shell view-hidden" aria-hidden="true">
-    <div class="card-container">
-      <span class="corner-mark corner-tl" aria-hidden="true"></span>
-      <span class="corner-mark corner-tr" aria-hidden="true"></span>
-      <span class="corner-mark corner-bl" aria-hidden="true"></span>
-      <span class="corner-mark corner-br" aria-hidden="true"></span>
-
-      <div class="card-top-nav">
-        <button id="btn-back-intro" class="btn-ghost btn-ghost-sm" type="button">
-          <span>« Volver al joystick</span>
-        </button>
-      </div>
-
-      <header class="hero-header">
-        <div class="minimal-emblem" aria-hidden="true">
-          <svg viewBox="0 0 11 10" width="18" height="16" shape-rendering="crispEdges">
-            <path fill="currentColor" d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/>
-          </svg>
-        </div>
-        <p id="songs-label" class="eyebrow">UN PEQUEÑO DETALLE PARA VOS</p>
-        <h1 id="songs-title" class="pixel-title">Tu sonrisa</h1>
-        <p id="songs-subtitle" class="subtitle">
-          Dos versiones hechas pensando en vos. Dale play y después bajá un poquito.
-        </p>
-      </header>
-
-      <!-- Reproductor de las dos canciones -->
-      <section class="songs-section" aria-label="Canciones">
-        <div id="songs-list" class="songs-list">
-          <!-- Se completa dinámicamente desde config.js -->
-        </div>
-      </section>
-
-      <div class="red-divider" aria-hidden="true">
-        <span></span>
-        <svg viewBox="0 0 11 10" width="14" height="13" shape-rendering="crispEdges">
-          <path fill="currentColor" d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/>
-        </svg>
-        <span></span>
-      </div>
-
-      <!-- Botón que despliega la carta -->
-      <section class="cta-section">
-        <button
-          id="btn-open-letter"
-          class="btn-primary-cta"
-          type="button"
-          aria-expanded="false"
-          aria-controls="proposal-letter-wrapper"
-        >
-          <span class="btn-cta-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
-              <rect x="2" y="4" width="20" height="16"></rect>
-              <path d="M22 6l-10 7L2 6"></path>
+  <section id="view-songs" class="page-shell page-shell-centered view-hidden" aria-hidden="true">
+    <div class="music-view-wrap">
+      <!-- Barra superior limpia -->
+      <div class="music-topbar">
+        <button id="btn-back-intro" class="ps-back-btn" type="button">
+          <span class="ps-back-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 4L7 10L13 16" />
             </svg>
           </span>
-          <span id="btn-open-letter-text">Necesito que me aprietes</span>
+          <span>VOLVER AL JOYSTICK</span>
         </button>
+        <span class="music-top-badge" aria-hidden="true">SOUNDTRACK · 2027</span>
+      </div>
 
-        <!-- Carta desplegable -->
-        <div id="proposal-letter-wrapper" class="letter-collapse" aria-hidden="true">
-          <div class="letter-collapse-inner">
-            <article class="proposal-letter">
-              <div class="wax-seal" aria-hidden="true">
-                <svg viewBox="0 0 11 10" width="16" height="15" shape-rendering="crispEdges">
-                  <path fill="currentColor" d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/>
+      <!-- Consola única de reproducción (estilo DualSense grafito + blanco + rojo) -->
+      <article id="ps5-music-player" class="ps5-music-console">
+        <!-- Cabecera visual oscura tipo DualSense con vinilo grande + ondas -->
+        <div class="console-stage">
+          <div class="console-stage-top">
+            <span class="console-live-pill">
+              <span class="console-live-dot" aria-hidden="true"></span>
+              <span id="player-status-label">LISTO PARA ESCUCHAR</span>
+            </span>
+            <span id="player-track-counter" class="console-track-index">01 / 02</span>
+          </div>
+
+          <div class="console-vinyl-wrap" aria-hidden="true">
+            <div class="console-vinyl-glow"></div>
+            <div class="console-vinyl-disc">
+              <div class="vinyl-grooves"></div>
+              <div class="vinyl-sheen"></div>
+              <div class="console-vinyl-label">
+                <svg viewBox="0 0 11 10" width="18" height="16" shape-rendering="crispEdges">
+                  <path fill="#FFFFFF" d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1V0z"/>
                 </svg>
               </div>
-              <div class="proposal-letter-frame">
-                <p id="proposal-label" class="letter-eyebrow">CLÁUSULA ESPECIAL · 2027</p>
-                <h2 id="proposal-title" class="proposal-title">Renovación de contrato</h2>
-                <div class="mini-red-line" aria-hidden="true"></div>
-                <p id="proposal-question" class="proposal-question">
-                  ¿Te gustaría seguir conmigo este 2027?
-                </p>
+              <div class="vinyl-spindle"></div>
+            </div>
+          </div>
 
-                <div class="proposal-actions">
-                  <button id="btn-yes" class="btn-choice btn-choice-yes" type="button">
-                    Sí
-                  </button>
-                  <button id="btn-no" class="btn-choice btn-choice-no" type="button">
-                    No
-                  </button>
-                </div>
-              </div>
-            </article>
+          <!-- Visualizador minimalista de ondas rojas -->
+          <div class="console-visualizer" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+          </div>
+
+          <!-- Un solo título limpio sin repeticiones -->
+          <div class="console-track-info">
+            <h1 id="player-track-title" class="console-track-title">Tu sonrisa</h1>
+            <p id="player-track-note" class="console-track-note">Versión en español · Hecha para vos</p>
           </div>
         </div>
+
+        <!-- Panel inferior blanco minimalista: selector ES/EN + barra + controles ⏮ ▶ ⏭ -->
+        <div class="console-controls-panel">
+          <!-- Selector rápido gamer [ 01 ESPAÑOL | 02 INGLÉS ] -->
+          <div id="track-switcher" class="track-switcher" role="tablist" aria-label="Elegir versión de la canción">
+            <button class="track-tab is-active" type="button" role="tab" aria-selected="true" data-track-idx="0">
+              <span class="track-tab-num">01</span>
+              <span>ESPAÑOL</span>
+            </button>
+            <button class="track-tab" type="button" role="tab" aria-selected="false" data-track-idx="1">
+              <span class="track-tab-num">02</span>
+              <span>ENGLISH</span>
+            </button>
+          </div>
+
+          <!-- Barra de progreso única -->
+          <div class="console-progress-row">
+            <span id="player-time-current" class="time-label">0:00</span>
+            <input
+              id="player-seek"
+              class="seek-slider"
+              type="range"
+              min="0"
+              max="100"
+              step="0.1"
+              value="0"
+              aria-label="Progreso de la canción"
+            />
+            <span id="player-time-duration" class="time-label">0:00</span>
+          </div>
+
+          <!-- Controles de transporte ⏮ ▶ ⏭ -->
+          <div class="console-transport">
+            <button id="player-prev-btn" class="transport-side-btn" type="button" aria-label="Versión anterior" title="Anterior">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
+              </svg>
+            </button>
+
+            <button id="player-play-btn" class="transport-play-btn" type="button" aria-label="Reproducir Tu sonrisa">
+              <svg id="player-icon-play" viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <svg id="player-icon-pause" viewBox="0 0 24 24" width="26" height="26" fill="currentColor" style="display:none;">
+                <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+              </svg>
+            </button>
+
+            <button id="player-next-btn" class="transport-side-btn" type="button" aria-label="Siguiente versión" title="Siguiente">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                <path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" />
+              </svg>
+            </button>
+          </div>
+
+          <div id="player-warning" class="song-warning" role="status">
+            No se pudo reproducir el archivo de audio.
+          </div>
+        </div>
+      </article>
+
+      <!-- Botón Arcade 3D físico "¡Apretame!" que abre el menú aparte del Contrato -->
+      <section class="cta-section music-cta-wrap">
+        <div class="arcade-cta-base">
+          <button id="btn-open-letter" class="arcade-cta-btn" type="button">
+            <span id="btn-open-letter-text">¡Apretame!</span>
+          </button>
+        </div>
       </section>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       VISTA 2.5: SAVE ROOM — MÁQUINA DE ESCRIBIR 3D (CONTRATO 2027)
+       (LA MÚSICA SIGUE SONANDO EN EL MINI-REPRODUCTOR!)
+       ========================================================= -->
+  <section id="view-contract" class="page-shell page-shell-centered view-hidden" aria-hidden="true">
+    <div class="contract-menu-shell save-room-shell">
+      <div class="soundtrack-hud contract-hud">
+        <button id="btn-back-songs-from-contract" class="ps-back-btn" type="button">
+          <span class="ps-back-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 4L7 10L13 16" />
+            </svg>
+          </span>
+          <span>VOLVER A LAS CANCIONES</span>
+        </button>
+        <span class="contract-mission-pill" aria-hidden="true">SAVE ROOM · 2027</span>
+      </div>
+
+      <!-- Cartel colgante WELCOME versión Resident Evil Requiem (separado arriba para no sobrecargar la mesa) -->
+      <div class="re-welcome-wrap">
+        <button type="button" id="prop-welcome-banner" class="re-welcome-garland" aria-label="Cartel Welcome Resident Evil Requiem">
+          <img
+            src="assets/re/welcome-requiem-3d.png"
+            alt="Cartel colgante WELCOME estilo Resident Evil Requiem"
+            draggable="false"
+          />
+        </button>
+      </div>
+
+      <article class="save-room-stage">
+        <div class="save-room-topbar" aria-hidden="true">
+          <span class="save-room-slot"><span class="save-room-dot"></span>TYPEWRITER · SAVE SLOT 01</span>
+          <span class="save-room-status" id="save-room-status">FINE</span>
+        </div>
+
+        <div class="save-room-desk" id="save-room-desk">
+          <!-- Mesa 3D: Cinta de tinta (izq) + Unidad Máquina+Hoja encastrada (centro) + Hierba verde (der) -->
+          <div class="typewriter-rig">
+            <button type="button" id="prop-ink-ribbon" class="re-prop-btn re-prop-ribbon" aria-label="Cinta de tinta">
+              <img src="assets/re/ink-ribbon-3d.png" alt="Cinta de tinta 3D" draggable="false" />
+              <span class="re-prop-badge" aria-hidden="true">×∞</span>
+            </button>
+
+            <!-- Unidad acoplada: la hoja tiene el ancho y centro exactos del rodillo -->
+            <div class="typewriter-assembly">
+              <div class="typewriter-paper-slot">
+                <div class="typewriter-paper" id="tw-paper">
+                  <div class="paper-re-header" aria-hidden="true">
+                    <span>FILE #2027</span>
+                    <span>R.P.D.</span>
+                  </div>
+
+                  <p id="proposal-label" class="letter-eyebrow">CLÁUSULA ESPECIAL · 2027</p>
+                  <h2 id="proposal-title" class="proposal-title">Renovación de contrato</h2>
+                  <div class="mini-red-line" aria-hidden="true"></div>
+                  <p id="proposal-question" class="proposal-question">
+                    ¿Te gustaría seguir conmigo este 2027?
+                  </p>
+
+                  <!-- Línea de firma en vivo escrita al presionar las teclas S e I -->
+                  <div class="tw-signature-box" id="tw-typed-area" aria-live="polite">
+                    <div class="tw-signature-row">
+                      <span class="tw-sig-label">FIRMA:</span>
+                      <span class="tw-sig-value">
+                        <span id="tw-sig-text"></span><span id="tw-cursor" class="tw-cursor" aria-hidden="true"></span>
+                      </span>
+                    </div>
+                    <p class="tw-save-note" id="tw-save-note"></p>
+                  </div>
+
+                  <!-- Sello oficial original de Umbrella Corporation (cae estampado en tinta roja sobre la hoja) -->
+                  <div class="umbrella-stamp" id="umbrella-stamp" aria-hidden="true">
+                    <svg viewBox="0 0 200 200" width="128" height="128" class="umbrella-stamp-svg">
+                      <defs>
+                        <filter id="inkGrunge" x="-8%" y="-8%" width="116%" height="116%">
+                          <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="3" seed="7" result="noise" />
+                          <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G" />
+                        </filter>
+                        <path id="umbTopArc" d="M 30,100 A 70,70 0 1,1 170,100" />
+                        <path id="umbBottomArc" d="M 168,104 A 68,68 0 1,1 32,104" />
+                      </defs>
+                      <g filter="url(#inkGrunge)">
+                        <!-- Doble aro estilo sello de goma original Resident Evil -->
+                        <circle cx="100" cy="100" r="90" fill="rgba(252,250,245,0.68)" stroke="#B5121E" stroke-width="5.5" stroke-dasharray="28 2 52 3 34 2 48 2" />
+                        <circle cx="100" cy="100" r="81" fill="none" stroke="#B5121E" stroke-width="1.8" opacity="0.9" />
+                        <circle cx="100" cy="100" r="54" fill="none" stroke="#B5121E" stroke-width="2" opacity="0.9" />
+
+                        <!-- Texto oficial curvo -->
+                        <text fill="#B5121E" font-family="'Special Elite', 'Silkscreen', monospace" font-size="13.5" font-weight="700" letter-spacing="2.4">
+                          <textPath href="#umbTopArc" startOffset="50%" text-anchor="middle">UMBRELLA CORP.</textPath>
+                        </text>
+                        <text fill="#B5121E" font-family="'Special Elite', 'Silkscreen', monospace" font-size="11.5" font-weight="700" letter-spacing="2">
+                          <textPath href="#umbBottomArc" startOffset="50%" text-anchor="middle">APPROVED · 2027</textPath>
+                        </text>
+
+                        <!-- Emblema octogonal clásico Umbrella (8 gajos cóncavos rojo y blanco) -->
+                        <g transform="translate(100 100)">
+                          <!-- 4 gajos rojos -->
+                          <path d="M 0,0 L -18,-44 Q 0,-39 18,-44 Z" fill="#C81E2B" stroke="#8C0D17" stroke-width="1.3" />
+                          <path d="M 0,0 L 44,-18 Q 39,0 44,18 Z" fill="#C81E2B" stroke="#8C0D17" stroke-width="1.3" />
+                          <path d="M 0,0 L 18,44 Q 0,39 -18,44 Z" fill="#C81E2B" stroke="#8C0D17" stroke-width="1.3" />
+                          <path d="M 0,0 L -44,18 Q -39,0 -44,-18 Z" fill="#C81E2B" stroke="#8C0D17" stroke-width="1.3" />
+                          <!-- 4 gajos blancos -->
+                          <path d="M 0,0 L 18,-44 Q 28,-28 44,-18 Z" fill="#FCFBF7" stroke="#B5121E" stroke-width="1.5" />
+                          <path d="M 0,0 L 44,18 Q 28,28 18,44 Z" fill="#FCFBF7" stroke="#B5121E" stroke-width="1.5" />
+                          <path d="M 0,0 L -18,44 Q -28,28 -44,18 Z" fill="#FCFBF7" stroke="#B5121E" stroke-width="1.5" />
+                          <path d="M 0,0 L -44,-18 Q -28,-28 -18,-44 Z" fill="#FCFBF7" stroke="#B5121E" stroke-width="1.5" />
+                          <!-- Centro del octógono -->
+                          <circle cx="0" cy="0" r="3.4" fill="#FCFBF7" stroke="#8C0D17" stroke-width="1.4" />
+                        </g>
+                      </g>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Máquina de escribir 3D con teclas mecánicas S e I animadas 1:1 -->
+              <div class="typewriter-machine-wrap" id="tw-machine" role="button" tabindex="0" aria-label="Máquina de escribir Save Room">
+                <img
+                  src="assets/re/typewriter-3d.png"
+                  alt="Máquina de escribir Save Room 3D"
+                  class="typewriter-3d-img"
+                  draggable="false"
+                />
+                <!-- Martillo / barra de tipo central que golpea la cinta roja -->
+                <span class="tw-striker-arm" id="tw-striker" aria-hidden="true"></span>
+                <!-- Tecla física S (fila ASDF, 2da tecla) -->
+                <span class="tw-mech-key tw-mech-key-s" id="tw-key-s" aria-hidden="true">S</span>
+                <!-- Tecla física I (fila QWERTY, 8va tecla) -->
+                <span class="tw-mech-key tw-mech-key-i" id="tw-key-i" aria-hidden="true">I</span>
+              </div>
+            </div>
+
+            <button type="button" id="prop-green-herb" class="re-prop-btn re-prop-herb" aria-label="Hierba verde">
+              <img src="assets/re/green-herb-3d.png" alt="Hierba verde en maceta 3D" draggable="false" />
+              <span class="re-herb-sparkles" id="re-herb-sparkles" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Botones SÍ y NO ubicados DEBAJO de la máquina de escribir (arena propia para que NO se escape prolijo) -->
+        <div class="save-room-decision-dock proposal-letter-frame" id="decision-dock">
+          <div class="proposal-actions" id="proposal-actions">
+            <button id="btn-yes" class="btn-choice btn-choice-yes" type="button">
+              Sí
+            </button>
+            <button id="btn-no" class="btn-choice btn-choice-no" type="button">
+              No
+            </button>
+          </div>
+        </div>
+
+        <p class="re-prop-feedback" id="re-prop-feedback" role="status" aria-live="polite">
+          Save Room listo · Apretá SÍ abajo para firmar y guardar partida
+        </p>
+      </article>
     </div>
   </section>
 
@@ -460,8 +677,13 @@
   <section id="view-yes" class="page-shell view-hidden" aria-hidden="true">
     <div class="yes-container">
       <div class="yes-topbar">
-        <button id="btn-back-songs" class="btn-ghost" type="button">
-          <span>« Volver a las canciones</span>
+        <button id="btn-back-songs" class="ps-back-btn" type="button">
+          <span class="ps-back-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 4L7 10L13 16" />
+            </svg>
+          </span>
+          <span>VOLVER A LAS CANCIONES</span>
         </button>
 
         <button id="btn-more-confetti" class="btn-outline-red" type="button">
@@ -548,7 +770,17 @@
     </figure>
   </div>
 
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
   <script src="config.js"></script>
+  <script src="js/depth-3d-engine.js"></script>
+  <script type="module" src="js/agus-three-engine.js"></script>
   <script src="js/app.js"></script>
   <script src="js/pixel-agustin.js"></script>
 </body>

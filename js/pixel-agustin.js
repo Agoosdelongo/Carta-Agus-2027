@@ -24,12 +24,25 @@
 
   const SPRITES = {
     sit: "assets/personaje/agus-sit.png",
-    walk: "assets/personaje/agus-dance-1.png",
+    walk_left: "assets/personaje/agus-walk-left.png",
+    walk_right: "assets/personaje/agus-walk-right.png",
     wave: "assets/personaje/agus-wave.png",
     sit_shades: "assets/personaje/agus-sit-shades.png",
     dance1_shades: "assets/personaje/agus-dance-1-shades.png",
     dance2_shades: "assets/personaje/agus-dance-2-shades.png",
     dance3_shades: "assets/personaje/agus-dance-3-shades.png"
+  };
+
+  // Calibración fina de escala por pose para que la cabeza y proporciones nunca salten al cambiar de pose
+  const SPRITE_SCALES = {
+    sit: 0.9,
+    sit_shades: 0.9,
+    walk_left: 0.98,
+    walk_right: 0.98,
+    wave: 1.0,
+    dance1_shades: 0.99,
+    dance2_shades: 1.04,
+    dance3_shades: 1.0
   };
 
   const buddy = document.createElement("div");
@@ -48,10 +61,57 @@
   shadowEl.className = "buddy-floor-shadow";
   shadowEl.setAttribute("aria-hidden", "true");
 
+  const seatAoEl = document.createElement("div");
+  seatAoEl.className = "buddy-seat-ao";
+  seatAoEl.setAttribute("aria-hidden", "true");
+
   const spriteStage = document.createElement("div");
   spriteStage.className = "buddy-sprite-stage";
 
-  // Pre-cargar las poses intactas para crossfade suave sin parpadeo
+  // Canvas WebGL 3D volumétrico para Agus (fallback suave mientras no haya .glb/.fbx)
+  const buddy3dCanvas = document.createElement("canvas");
+  buddy3dCanvas.className = "buddy-3d-canvas";
+  buddy3dCanvas.setAttribute("aria-hidden", "true");
+  spriteStage.appendChild(buddy3dCanvas);
+
+  // Canvas Three.js 3D REAL (Opción 1: modelo .glb/.fbx PBR de estudio con rigging Mixamo)
+  const buddyThreeCanvas = document.createElement("canvas");
+  buddyThreeCanvas.className = "buddy-three-canvas";
+  buddyThreeCanvas.setAttribute("aria-hidden", "true");
+  spriteStage.appendChild(buddyThreeCanvas);
+
+  let threeEngine = null;
+  let threeActive = false;
+
+  function bootThreeEngineIfPresent() {
+    if (threeEngine || !window.AgusThreeEngine) return;
+    window.AgusThreeEngine
+      .tryInit(buddyThreeCanvas)
+      .then((engine) => {
+        if (!engine) return;
+        threeEngine = engine;
+        threeActive = true;
+        threeEngine.resize(BUDDY_W, BUDDY_H);
+        spriteStage.classList.add("has-three-3d");
+      })
+      .catch(() => {});
+  }
+
+  // Esperar un tick a que el módulo ES de Three.js registre window.AgusThreeEngine
+  setTimeout(bootThreeEngineIfPresent, 80);
+  window.addEventListener("load", bootThreeEngineIfPresent);
+
+  const buddyDepthRenderer = window.Depth3DEngine
+    ? window.Depth3DEngine.create(buddy3dCanvas, { preset: "character" })
+    : null;
+  let buddyWebglActive = false;
+
+  let currentSpriteKey = "sit";
+  let prevSpriteKey = "sit";
+  let spriteBlendStart = 0;
+  const SPRITE_BLEND_MS = 180;
+
+  // Pre-cargar las poses intactas (sirven como fuente del motor 3D y fallback automático)
   const spriteImgs = {};
   Object.keys(SPRITES).forEach((key) => {
     const img = document.createElement("img");
@@ -60,18 +120,36 @@
     img.draggable = false;
     img.className = "buddy-sprite-img";
     if (key === "sit") img.classList.add("is-active");
+    const tryRegister = () => {
+      if (buddyDepthRenderer && buddyDepthRenderer.registerImage(key, img, SPRITE_SCALES[key])) {
+        if (key === currentSpriteKey) {
+          buddyWebglActive = true;
+          spriteStage.classList.add("has-webgl-3d");
+        }
+      }
+    };
+    img.addEventListener("load", tryRegister);
     spriteStage.appendChild(img);
     spriteImgs[key] = img;
+    if (img.complete && img.naturalWidth > 0) tryRegister();
   });
+
+  // Reflejo rojo LED sutil sobre su pierna/zapatilla izquierda cuando está sentado en la PS5
+  const ledBounceEl = document.createElement("div");
+  ledBounceEl.className = "buddy-led-bounce";
+  ledBounceEl.setAttribute("aria-hidden", "true");
+  spriteStage.appendChild(ledBounceEl);
 
   buddy.appendChild(bubble);
   buddy.appendChild(shadowEl);
+  buddy.appendChild(seatAoEl);
   buddy.appendChild(spriteStage);
   document.body.appendChild(buddy);
 
-  let currentSpriteKey = "sit";
   function showSprite(key) {
     if (currentSpriteKey === key || !spriteImgs[key]) return;
+    prevSpriteKey = currentSpriteKey;
+    spriteBlendStart = performance.now();
     if (spriteImgs[currentSpriteKey]) {
       spriteImgs[currentSpriteKey].classList.remove("is-active");
     }
@@ -155,9 +233,15 @@
   // ESTADO Y FÍSICA FLUIDA
   // =========================================================
   const state = {
-    mode: "sitting", // sitting | jumping | walking | waving | dancing | dragged
+    mode: "sitting", // sitting | jumping | hopping_seat | walking | waving | dancing | dragged
     seatKind: "joystick", // joystick | game
     seatGameIndex: 0,
+    hopFromX: 0,
+    hopFromY: 0,
+    hopStartAt: 0,
+    hopDurationMs: 460,
+    hopTargetIndex: 0,
+    hopMessage: null,
     lastActiveView: "intro", // intro | songs | yes
     x: window.innerWidth / 2 - BUDDY_W / 2,
     y: 100,
@@ -167,9 +251,10 @@
     targetY: null,
     walkCurveSign: 1,
     walkPhase: 0,
+    facing: 1, // -1 izquierda | 1 derecha (cambia pose 3/4 real sin espejar la remera!)
     dancePattern: 0,
     sitStartedAt: performance.now(),
-    sitDurationMs: 3800,
+    sitDurationMs: 4200,
     waveUntil: 0,
     wasMusicPlaying: false,
     lastBeatIndex: -1,
@@ -188,6 +273,8 @@
     visX: 0,
     visY: 0,
     visTilt: 0,
+    visYaw: 0,
+    visPitch: 0,
     visScaleX: 1,
     visScaleY: 1,
     squishImpulse: 0,
@@ -195,32 +282,88 @@
     shadowScale: 1
   };
 
+  const GUIDE_DURATION_MS = 7000;
+  const GUIDE_GAP_MS = 650;
   let bubbleTimer = null;
+  let bubbleVisibleUntil = 0;
+  let guideTimers = [];
+
+  function clearGuideTimers() {
+    while (guideTimers.length > 0) {
+      clearTimeout(guideTimers.pop());
+    }
+  }
+
   function say(text, durationMs) {
+    const dur = durationMs || GUIDE_DURATION_MS;
     bubble.textContent = text;
     bubble.classList.add("is-visible");
     bubble.setAttribute("aria-hidden", "false");
+    bubbleVisibleUntil = performance.now() + dur;
     if (bubbleTimer) clearTimeout(bubbleTimer);
     bubbleTimer = setTimeout(() => {
       bubble.classList.remove("is-visible");
       bubble.setAttribute("aria-hidden", "true");
-    }, durationMs || 2200);
+    }, dur);
+  }
+
+  // Guion interactivo de 7 segundos por pantalla: Agus guía paso a paso todo el regalo
+  const VIEW_GUIDES = {
+    intro: [
+      "¡Hola! Yo te guío en este regalo y te cuento cómo va esto ♥",
+      "Ella trabajó mucho para esta sorpresa y pensó cada detalle para vos ♥",
+      "Tip secreto: probá tocar el corazón del medio del joystick PS5 😉",
+      "Cuando estés listo, apretá el botón rojo X del joystick para empezar ▶"
+    ],
+    songs: [
+      "¡Llegamos al Soundtrack! Ella compuso estas 2 canciones pensando en vos ♪",
+      "Dale Play a 'Tu sonrisa' (español o inglés) y mirá cómo me pongo los lentes 😎",
+      "Mientras suena la música, tocá el botón rojo '¡Apretame!' abajo ♥"
+    ],
+    contract: [
+      "¡Llegaste al Save Room! Acá es donde guardás nuestra partida 2027 ♥",
+      "Leé la hoja con calma... probá tocar la cinta de tinta o la hierba verde 😉",
+      "Cuando confirmes, la máquina guarda el contrato y desbloquea la última sorpresa ♥"
+    ],
+    yes: [
+      "¡Sabía que ibas a decir que Sí! Me siento acá así leés tranquilo ♥",
+      "Ella armó esta carta con nuestros juegos favoritos y todo su amor ♥",
+      "Si me tocás, salto de un juego a otro. ¡Espero que te haya gustado! ♥"
+    ]
+  };
+
+  function runViewGuide(viewName, initialDelayMs) {
+    clearGuideTimers();
+    const script = VIEW_GUIDES[viewName];
+    if (!script || !script.length) return;
+
+    let offset = initialDelayMs || 500;
+    script.forEach((line) => {
+      const id = setTimeout(() => {
+        if (getActiveViewName() !== viewName) return;
+        say(line, GUIDE_DURATION_MS);
+      }, offset);
+      guideTimers.push(id);
+      offset += GUIDE_DURATION_MS + GUIDE_GAP_MS;
+    });
   }
 
   function isMusicPlaying() {
-    return Boolean(document.querySelector(".song-card.is-playing"));
+    return Boolean(document.querySelector(".ps5-music-console.is-playing, .song-card.is-playing"));
   }
 
   function getActiveViewName() {
     const vYes = document.getElementById("view-yes");
     if (vYes && vYes.classList.contains("view-active")) return "yes";
+    const vContract = document.getElementById("view-contract");
+    if (vContract && vContract.classList.contains("view-active")) return "contract";
     const vSongs = document.getElementById("view-songs");
     if (vSongs && vSongs.classList.contains("view-active")) return "songs";
     return "intro";
   }
 
   function getGameThumbs() {
-    return Array.from(document.querySelectorAll("#view-yes .letter-game-thumb"));
+    return Array.from(document.querySelectorAll("#view-yes .letter-game-block"));
   }
 
   function getJoystickSeatPoint() {
@@ -231,25 +374,45 @@
     }
     const rect = svg.getBoundingClientRect();
     if (rect.width < 60 || rect.height < 60) return null;
+    // Sentado en el hombro derecho superior del DualSense (al lado de la luz LED roja,
+    // dejando completamente libres el touchpad y los botones △ ○ □ ×!)
     return {
-      x: rect.left + rect.width * 0.5 - BUDDY_W / 2,
-      y: rect.top + rect.height * 0.13 - BUDDY_H * 0.72,
+      x: rect.left + rect.width * 0.71 - BUDDY_W / 2,
+      y: rect.top + rect.height * 0.056 - BUDDY_H * 0.703,
       rect
     };
   }
 
+  function syncSeatedVisualStates() {
+    const seatedOnPs5 = state.mode === "sitting" && state.seatKind === "joystick";
+    const seatedOnGame = state.mode === "sitting" && state.seatKind === "game";
+    buddy.classList.toggle("is-seated-ps5", seatedOnPs5);
+    buddy.classList.toggle("is-seated-game", seatedOnGame);
+    const svg = document.getElementById("ps5-controller");
+    if (svg) {
+      svg.classList.toggle("has-agus-seated", seatedOnPs5);
+    }
+    const blocks = getGameThumbs();
+    blocks.forEach((b, idx) => {
+      b.classList.toggle("is-agus-active", seatedOnGame && idx === state.seatGameIndex);
+    });
+  }
+
   function getGameSeatPoint(index) {
     if (getActiveViewName() !== "yes") return null;
-    const thumbs = getGameThumbs();
-    if (!thumbs.length) return null;
-    const safeIdx = ((index % thumbs.length) + thumbs.length) % thumbs.length;
-    const el = thumbs[safeIdx];
+    const blocks = getGameThumbs();
+    if (!blocks.length) return null;
+    const safeIdx = ((index % blocks.length) + blocks.length) % blocks.length;
+    const el = blocks[safeIdx];
     const rect = el.getBoundingClientRect();
     if (rect.width < 40 || rect.height < 30) return null;
-    // Sentado prolijito sobre el borde superior de la portada del juego (sin tapar el texto)
+
+    // Sentado prolijamente SOBRE el borde superior sólido de la tarjeta del juego (como una repisa real):
+    // así nunca queda cortado por el borde rosa ni flotando sobre los logos o personajes de las fotos!
+    const insetRight = Math.min(76, Math.max(44, rect.width * 0.14));
     return {
-      x: rect.left + rect.width * 0.5 - BUDDY_W / 2,
-      y: rect.top - BUDDY_H * 0.68,
+      x: rect.right - insetRight - BUDDY_W / 2,
+      y: rect.top - BUDDY_H * 0.72,
       rect,
       index: safeIdx
     };
@@ -262,7 +425,7 @@
     return getJoystickSeatPoint();
   }
 
-  function sitOnGameCover(index, message) {
+  function sitOnGameCover(index, message, animateEntry) {
     const seat = getGameSeatPoint(index);
     if (!seat) return false;
     state.mode = "sitting";
@@ -272,10 +435,175 @@
     state.y = seat.y;
     state.vx = 0;
     state.vy = 0;
-    state.squishImpulse = 0.08;
+    if (animateEntry) {
+      state.visY = -30;
+    }
+    state.squishImpulse = 0.07;
     showSprite(isMusicPlaying() ? "sit_shades" : "sit");
     if (message) say(message, 2200);
     return true;
+  }
+
+  function hopToGameCover(nextIdx, message) {
+    const targetSeat = getGameSeatPoint(nextIdx);
+    if (!targetSeat) return false;
+    state.mode = "hopping_seat";
+    state.seatKind = "game";
+    state.hopFromX = state.x;
+    state.hopFromY = state.y;
+    state.hopStartAt = performance.now();
+    state.hopDurationMs = 440;
+    state.hopTargetIndex = targetSeat.index;
+    state.hopMessage = message || null;
+    state.squishImpulse = -0.08;
+    showSprite(isMusicPlaying() ? "dance2_shades" : "wave");
+    spawnBuddyFx(state.x + BUDDY_W / 2, state.y + 18, "heart", 4);
+    return true;
+  }
+
+  // =========================================================
+  // PRIORIDAD A BOTONES INTERACTIVOS (AGUS NUNCA BLOQUEA CLICS)
+  // =========================================================
+  const INTERACTIVE_SELECTOR = [
+    "button",
+    "a",
+    "input",
+    "select",
+    "textarea",
+    "label",
+    '[role="button"]:not(#pixel-agustin)',
+    ".ps5-btn",
+    ".play-btn",
+    ".seek-slider",
+    ".mini-play-btn",
+    ".letter-game-thumb",
+    ".polaroid-frame",
+    ".re-prop-btn",
+    ".re-welcome-garland",
+    ".typewriter-machine-wrap",
+    ".lightbox.is-open"
+  ].join(", ");
+
+  const PROTECTED_BUTTON_SELECTOR = [
+    ".btn-primary-cta",
+    ".arcade-cta-btn",
+    ".ps-back-btn",
+    ".btn-choice",
+    ".re-prop-btn",
+    ".re-welcome-garland",
+    ".save-room-decision-dock",
+    ".typewriter-machine-wrap",
+    ".typewriter-paper",
+    ".play-btn",
+    ".transport-play-btn",
+    ".transport-side-btn",
+    ".track-tab",
+    ".seek-slider",
+    "#ps5-btn-x",
+    "#ps5-btn-ps",
+    ".mini-player.is-visible",
+    ".back-link",
+    ".yes-action-btn"
+  ].join(", ");
+
+  let hasMousePos = false;
+  let lastMouseX = -9999;
+  let lastMouseY = -9999;
+  let touchPassThroughActive = false;
+  let touchPassThroughTimer = null;
+  let cachedProtectedRects = [];
+  let lastProtectedRefresh = 0;
+
+  function isPointOverBuddy(clientX, clientY) {
+    return (
+      clientX >= state.x &&
+      clientX <= state.x + BUDDY_W &&
+      clientY >= state.y &&
+      clientY <= state.y + BUDDY_H
+    );
+  }
+
+  function getInteractiveUnderPoint(clientX, clientY) {
+    let stack = [];
+    if (typeof document.elementsFromPoint === "function") {
+      stack = document.elementsFromPoint(clientX, clientY);
+    } else {
+      const prevPE = buddy.style.pointerEvents;
+      buddy.style.pointerEvents = "none";
+      const single = document.elementFromPoint(clientX, clientY);
+      buddy.style.pointerEvents = prevPE;
+      if (single) stack = [single];
+    }
+
+    for (let i = 0; i < stack.length; i++) {
+      const el = stack[i];
+      if (!el || el === buddy || buddy.contains(el)) continue;
+      const hit = typeof el.closest === "function" ? el.closest(INTERACTIVE_SELECTOR) : null;
+      if (!hit || hit === buddy) continue;
+      if (hit.closest && hit.closest(".view-hidden")) continue;
+      return hit;
+    }
+    return null;
+  }
+
+  function updatePassThroughAt(clientX, clientY) {
+    if (state.isDragging) {
+      buddy.classList.remove("is-pass-through", "is-yielding");
+      return null;
+    }
+    const under = getInteractiveUnderPoint(clientX, clientY);
+    if (under) {
+      buddy.classList.add("is-pass-through");
+      buddy.classList.toggle("is-yielding", isPointOverBuddy(clientX, clientY));
+      return under;
+    }
+    if (!touchPassThroughActive) {
+      buddy.classList.remove("is-pass-through", "is-yielding");
+    }
+    return null;
+  }
+
+  function getProtectedButtonRects(force) {
+    const now = performance.now();
+    if (!force && now - lastProtectedRefresh < 180) {
+      return cachedProtectedRects;
+    }
+    lastProtectedRefresh = now;
+    const rects = [];
+    const nodes = document.querySelectorAll(PROTECTED_BUTTON_SELECTOR);
+    const pad = 10;
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      if (el.closest && el.closest(".view-hidden")) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8) continue;
+      if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) {
+        continue;
+      }
+      rects.push({
+        left: r.left - pad,
+        top: r.top - pad,
+        right: r.right + pad,
+        bottom: r.bottom + pad
+      });
+    }
+    cachedProtectedRects = rects;
+    return rects;
+  }
+
+  function rectOverlapArea(x, y, w, h, r) {
+    const ox = Math.max(0, Math.min(x + w, r.right) - Math.max(x, r.left));
+    if (ox <= 0) return 0;
+    const oy = Math.max(0, Math.min(y + h, r.bottom) - Math.max(y, r.top));
+    return ox * oy;
+  }
+
+  function totalOverlapWithProtected(x, y, rects) {
+    let total = 0;
+    for (let i = 0; i < rects.length; i++) {
+      total += rectOverlapArea(x, y, BUDDY_W, BUDDY_H, rects[i]);
+    }
+    return total;
   }
 
   function clampToViewport(x, y) {
@@ -288,44 +616,100 @@
     };
   }
 
-  function pickNewTarget() {
-    const padX = 28;
+  function pickNewTarget(extraAvoidRect) {
+    const padX = 16;
     const padY = 58;
-    const w = Math.max(120, window.innerWidth - BUDDY_W - padX * 2);
-    const h = Math.max(120, window.innerHeight - BUDDY_H - padY * 2);
+    const w = Math.max(80, window.innerWidth - BUDDY_W - padX * 2);
+    const h = Math.max(80, window.innerHeight - BUDDY_H - padY * 2);
+
+    const rects = getProtectedButtonRects(true).slice();
+    // En pantallas amplias (compu/tablet), Agus evita pararse encima de la consola de música o del contrato
+    // y camina/baila libremente por los costados para NO tapar nunca el texto!
+    if (window.innerWidth >= 780) {
+      const centerCards = document.querySelectorAll(
+        "#view-songs.view-active .ps5-music-console, #view-contract.view-active .save-room-stage, #view-contract.view-active .re-welcome-garland"
+      );
+      centerCards.forEach((card) => {
+        const cr = card.getBoundingClientRect();
+        if (cr.width > 40 && cr.height > 40) {
+          rects.push({
+            left: cr.left - 14,
+            top: cr.top - 14,
+            right: cr.right + 14,
+            bottom: cr.bottom + 14
+          });
+        }
+      });
+    }
+    if (extraAvoidRect) {
+      rects.push({
+        left: extraAvoidRect.left - 18,
+        top: extraAvoidRect.top - 18,
+        right: extraAvoidRect.right + 18,
+        bottom: extraAvoidRect.bottom + 18
+      });
+    }
+
     let bestX = padX + Math.random() * w;
     let bestY = padY + Math.random() * h;
-    for (let i = 0; i < 6; i++) {
+    let bestScore = Infinity;
+
+    for (let i = 0; i < 24; i++) {
       const cx = padX + Math.random() * w;
       const cy = padY + Math.random() * h;
-      if (Math.hypot(cx - state.x, cy - state.y) > 130) {
+      const overlap = totalOverlapWithProtected(cx, cy, rects);
+      const distFromCur = Math.hypot(cx - state.x, cy - state.y);
+      const tooClosePenalty = distFromCur < 120 ? (120 - distFromCur) * 8 : 0;
+      const score = overlap * 12 + tooClosePenalty;
+      if (score < bestScore) {
+        bestScore = score;
         bestX = cx;
         bestY = cy;
-        break;
+        if (overlap === 0 && distFromCur >= 140) break;
       }
     }
+
     state.targetX = bestX;
     state.targetY = bestY;
     state.walkCurveSign = Math.random() < 0.5 ? -1 : 1;
   }
 
+  function getWalkSpriteKey() {
+    // Mantiene la pose 3/4 coherente con la dirección de avance (cero saltos bruscos de imagen!)
+    return state.facing >= 0 ? "walk_right" : "walk_left";
+  }
+
+  function nudgeAwayFromRect(rect) {
+    if (state.mode === "sitting" || state.mode === "dragged" || state.mode === "jumping") return;
+    pickNewTarget(rect);
+    if (!isMusicPlaying() && state.mode === "waving") {
+      state.mode = "walking";
+      showSprite(getWalkSpriteKey());
+    }
+  }
+
   const waveGreetings = [
-    "¡Hola! ♥",
-    "¡Hey! ¿Todo bien?",
-    "Poné play así bailo ♪",
-    "Te amo ♥",
-    "¡Hola, amor! ♥"
+    "Ella trabajó mucho para esta sorpresa ♥",
+    "¡Espero que te guste todo lo que armó para vos! ♥",
+    "Cuidó cada detalle pensando en vos ♥",
+    "¿Ya probaste todos los botones? ¡Seguí explorando! ▶",
+    "Ella te ama mucho ♥"
   ];
   let waveCursor = 0;
 
   function startWaving(customMessage, durationMs) {
     state.mode = "waving";
-    state.waveUntil = performance.now() + (durationMs || 2400);
+    state.waveUntil = performance.now() + (durationMs || 3200);
     state.squishImpulse = -0.04;
     showSprite("wave");
-    const text = customMessage || waveGreetings[waveCursor % waveGreetings.length];
-    if (!customMessage) waveCursor += 1;
-    say(text, durationMs || 2200);
+    // Si ya hay un mensaje guía activo en pantalla, no interrumpirlo salvo que sea un mensaje explícito
+    if (customMessage) {
+      say(customMessage, durationMs || GUIDE_DURATION_MS);
+    } else if (performance.now() > bubbleVisibleUntil) {
+      const text = waveGreetings[waveCursor % waveGreetings.length];
+      waveCursor += 1;
+      say(text, GUIDE_DURATION_MS);
+    }
   }
 
   function hopOffJoystick() {
@@ -342,11 +726,13 @@
     );
     if (musicOn) {
       showSprite("dance2_shades");
-      say("¡A bailar techno! ♪", 2200);
+      say("¡Escuchá el temazo que te hizo! ♪", GUIDE_DURATION_MS);
       spawnBuddyFx(state.x + BUDDY_W / 2, state.y + 22, "note", 6);
     } else {
       showSprite("wave");
-      say("¡Hola! ♥", 1900);
+      if (performance.now() > bubbleVisibleUntil) {
+        say("Ella trabajó mucho para esta sorpresa ♥", GUIDE_DURATION_MS);
+      }
       spawnBuddyFx(state.x + BUDDY_W / 2, state.y + 22, "heart", 3);
     }
   }
@@ -355,22 +741,66 @@
   // INTERACCIÓN CON MOUSE Y TÁCTIL
   // =========================================================
   const ravePhrases = [
-    "¡Vamos ese techno! ♪",
-    "¡UNTZ UNTZ UNTZ! ♫",
-    "¡Subí el volumen! ♪",
-    "¡Temazo! ♥",
-    "¡A bailar! ♫"
+    "¡Qué temazo te compuso! Ella hizo la letra y la pista para vos ♪",
+    "¡Espero que te guste! Después bajá y tocá el botón '¡Apretame!' ♥",
+    "¡Subí el volumen, esto es arte! ¡A bailar techno! ♫",
+    "¡Ella trabajó un montón en estas canciones para vos! ♪"
   ];
   const calmTapPhrases = [
-    "¡Hola! ♥",
-    "Te amo ♥",
-    "Poné una canción así bailo ♪",
-    "Jugador 1 listo ♥",
-    "¡Aguante el 2027! ♥"
+    "¡Hola! Yo te guío: apretá la X del joystick o explorá cada pantalla ♥",
+    "Ella trabajó mucho para esta sorpresa, ¡espero te guste! ♥",
+    "Dale Play a las canciones para verme poner los lentes y bailar ♪",
+    "Acordate de tocar el botón rojo '¡Apretame!' para la misión final ♥",
+    "¡Apretá Sí en el contrato 2027, eh! 😉"
   ];
   let phraseCursor = 0;
 
   buddy.addEventListener("pointerdown", (e) => {
+    // Si hay un botón/control interactivo debajo de donde tocó el usuario,
+    // el botón SIEMPRE tiene prioridad (PC y celular): dejamos pasar el toque y corremos a Agus!
+    const under = getInteractiveUnderPoint(e.clientX, e.clientY);
+    if (under) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      touchPassThroughActive = true;
+      buddy.classList.add("is-pass-through", "is-yielding");
+      if (touchPassThroughTimer) clearTimeout(touchPassThroughTimer);
+      touchPassThroughTimer = setTimeout(() => {
+        touchPassThroughActive = false;
+        if (hasMousePos) {
+          updatePassThroughAt(lastMouseX, lastMouseY);
+        } else {
+          buddy.classList.remove("is-pass-through", "is-yielding");
+        }
+      }, 420);
+
+      if (under.tagName === "INPUT" && under.type === "range") {
+        const r = under.getBoundingClientRect();
+        if (r.width > 0) {
+          const min = Number(under.min) || 0;
+          const max = Number(under.max) || 100;
+          const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+          under.value = String(min + ratio * (max - min));
+          under.dispatchEvent(new Event("input", { bubbles: true }));
+          under.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      } else {
+        under.dispatchEvent(
+          new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+            view: window,
+            clientX: e.clientX,
+            clientY: e.clientY
+          })
+        );
+      }
+
+      nudgeAwayFromRect(under.getBoundingClientRect());
+      return;
+    }
+
     e.preventDefault();
     e.stopPropagation();
     buddy.setPointerCapture(e.pointerId);
@@ -397,7 +827,7 @@
       buddy.classList.add("is-dragging");
       state.squishImpulse = -0.06;
       showSprite(isMusicPlaying() ? "dance2_shades" : "wave");
-      say("¡Epaaa! ¿A dónde vamos?", 1600);
+      say("¡Epaaa! Cuidame que costé trabajo 😂", 1900);
     }
     if (state.dragMoved) {
       state.dragVelX = e.clientX - state.lastDragX;
@@ -428,14 +858,13 @@
         // En la carta romántica ("Sí"), tocarlo hace que salte a sentarse en el siguiente juego (sin molestar la lectura!)
         if (state.seatKind === "game" && getActiveViewName() === "yes") {
           const gameNotes = [
-            "¡El mejor equipo! ♥",
+            "¡El mejor equipo en It Takes Two! ♥",
             "Conectados por el mismo hilo ♥",
-            "¡Revancha en Call of Duty!",
-            "¡Sin fatality esta vez! 😂"
+            "Ella pensó en cada juego nuestro ♥",
+            "¡Sin fatality esta vez! Espero te guste 😂"
           ];
           const nextIdx = (state.seatGameIndex + 1) % Math.max(1, getGameThumbs().length);
-          sitOnGameCover(nextIdx, gameNotes[nextIdx % gameNotes.length]);
-          spawnBuddyFx(state.x + BUDDY_W / 2, state.y + 18, "heart", 4);
+          hopToGameCover(nextIdx, gameNotes[nextIdx % gameNotes.length]);
           return;
         }
         hopOffJoystick();
@@ -447,7 +876,7 @@
         state.dancePattern = (state.dancePattern + 1) % 3;
         const msg = ravePhrases[phraseCursor % ravePhrases.length];
         phraseCursor += 1;
-        say(msg, 2200);
+        say(msg, GUIDE_DURATION_MS);
         spawnBuddyFx(state.x + BUDDY_W / 2, state.y + 18, "mix", 8);
         showSprite("dance2_shades");
         state.vy = -255;
@@ -457,7 +886,7 @@
       } else {
         const msg = calmTapPhrases[phraseCursor % calmTapPhrases.length];
         phraseCursor += 1;
-        startWaving(msg, 2400);
+        startWaving(msg, GUIDE_DURATION_MS);
         state.squishImpulse = 0.07;
         spawnBuddyFx(state.x + BUDDY_W / 2, state.y + 18, "heart", 5);
       }
@@ -479,11 +908,11 @@
         }
       });
       if (closestIdx !== -1) {
-        sitOnGameCover(closestIdx, "Me quedo quietito acá ♥");
+        sitOnGameCover(closestIdx, "Me quedo acá así leés tranquilo ♥");
         return;
       }
       // Incluso si lo soltás en otro lado de la carta, vuelve a sentarse en el juego más cercano para no tapar el texto!
-      sitOnGameCover(state.seatGameIndex, "Leé tranquilo ♥");
+      sitOnGameCover(state.seatGameIndex, "Te lo hizo con mucho amor ♥");
       return;
     }
 
@@ -501,7 +930,7 @@
         state.sitStartedAt = performance.now();
         state.sitDurationMs = 4600;
         showSprite(musicOn ? "sit_shades" : "sit");
-        say("Descansando en la PS5 ♥", 2000);
+        say("¡Espero que te guste esta sorpresa! ♥", 2400);
         return;
       }
     }
@@ -513,9 +942,9 @@
       showSprite("dance2_shades");
       pickNewTarget();
       spawnBuddyFx(state.x + BUDDY_W / 2, state.y + 24, "note", 5);
-      say("¡Seguimos bailando! ♪", 1600);
+      say("¡Seguimos bailando tu canción! ♪", 2000);
     } else {
-      startWaving("¡Hola de nuevo! ♥", 1900);
+      startWaving("Ella trabajó mucho para esto ♥", 2400);
     }
   }
 
@@ -538,7 +967,7 @@
       state.targetY = goal.y;
       if (!musicOn && state.mode === "waving") {
         state.mode = "walking";
-        showSprite("walk");
+        showSprite(getWalkSpriteKey());
       }
       if (musicOn && dist < 190) {
         state.excitedUntil = performance.now() + 1800;
@@ -550,7 +979,7 @@
       state.targetY = goal.y;
       if (!musicOn && state.mode === "waving") {
         state.mode = "walking";
-        showSprite("walk");
+        showSprite(getWalkSpriteKey());
       }
     }
   }
@@ -559,6 +988,18 @@
     "pointermove",
     (e) => {
       if (e.pointerType === "mouse") {
+        hasMousePos = true;
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        const under = updatePassThroughAt(e.clientX, e.clientY);
+        if (under) return;
+        if (
+          e.target &&
+          typeof e.target.closest === "function" &&
+          e.target.closest(".ps5-music-console, .song-card, .proposal-letter, .ps5-controller-wrap, .mini-player")
+        ) {
+          return;
+        }
         handleGlobalPointer(e.clientX, e.clientY, false);
       }
     },
@@ -569,6 +1010,14 @@
     "pointerdown",
     (e) => {
       if (e.target === buddy || buddy.contains(e.target)) return;
+      if (getInteractiveUnderPoint(e.clientX, e.clientY)) return;
+      if (
+        e.target &&
+        typeof e.target.closest === "function" &&
+        e.target.closest(".ps5-music-console, .song-card, .proposal-letter, .ps5-controller-wrap, .mini-player")
+      ) {
+        return;
+      }
       handleGlobalPointer(e.clientX, e.clientY, true);
     },
     { passive: true }
@@ -581,20 +1030,28 @@
     const seat = getJoystickSeatPoint();
     if (seat) {
       state.mode = "sitting";
+      state.seatKind = "joystick";
       state.x = seat.x;
       state.y = seat.y;
-      state.sitStartedAt = performance.now();
+      // Entrada suave cayendo a sentarse justo cuando termina de encender el joystick PS5
+      state.visY = -44;
+      state.squishImpulse = -0.06;
+      state.sitStartedAt = performance.now() + 500;
       showSprite("sit");
       setTimeout(() => {
-        if (state.mode === "sitting") say("Hola ♥", 1900);
-      }, 650);
+        state.squishImpulse = 0.08;
+      }, 420);
+      // Arranca la presentación guiada de 7s por frase apenas aparece Agus!
+      runViewGuide("intro", 850);
     } else {
       state.mode = "walking";
       state.x = window.innerWidth - BUDDY_W - 28;
       state.y = window.innerHeight - BUDDY_H - 34;
-      showSprite("walk");
+      showSprite(getWalkSpriteKey());
       pickNewTarget();
+      runViewGuide(getActiveViewName(), 700);
     }
+    syncSeatedVisualStates();
   }
 
   let lastFrameTime = performance.now();
@@ -606,32 +1063,46 @@
     const musicOn = isMusicPlaying();
     const activeView = getActiveViewName();
 
-    // Detectar cambio de pantalla (al entrar a la carta "Sí", Agus se sienta quietito en las fotos de los juegos!)
+    // Detectar cambio de pantalla -> activar la guía de 7s de esa vista y reubicar a Agus
     if (activeView !== state.lastActiveView) {
       state.lastActiveView = activeView;
       if (activeView === "yes") {
-        // Sentarse tranquilo en la portada de It Takes Two para poder leer la carta cómodamente
+        // Sentarse tranquilo en la portada de It Takes Two con aterrizaje suave
         setTimeout(() => {
           if (getActiveViewName() === "yes") {
-            sitOnGameCover(0, "Me siento acá así leés tranquilo ♥");
+            sitOnGameCover(0, null, true);
+            runViewGuide("yes", 250);
           }
-        }, 120);
-      } else if (state.mode === "sitting" && state.seatKind === "game") {
-        state.seatKind = "joystick";
-        if (activeView === "intro") {
-          const js = getJoystickSeatPoint();
-          if (js) {
-            state.x = js.x;
-            state.y = js.y;
-            state.sitStartedAt = now;
-            state.sitDurationMs = 3800;
+        }, 140);
+      } else {
+        if (state.mode === "sitting" && state.seatKind === "game") {
+          state.seatKind = "joystick";
+          if (activeView === "intro") {
+            const js = getJoystickSeatPoint();
+            if (js) {
+              state.x = js.x;
+              state.y = js.y;
+              state.sitStartedAt = now;
+              state.sitDurationMs = 5200;
+            }
+          } else {
+            state.mode = musicOn ? "dancing" : "walking";
+            state.x = Math.max(16, window.innerWidth - BUDDY_W - 24);
+            state.y = Math.max(80, window.innerHeight - BUDDY_H - 40);
+            pickNewTarget();
           }
-        } else {
-          state.mode = musicOn ? "dancing" : "walking";
-          state.x = Math.max(16, window.innerWidth - BUDDY_W - 24);
-          state.y = Math.max(80, window.innerHeight - BUDDY_H - 40);
-          pickNewTarget();
+        } else if (activeView === "songs" || activeView === "contract") {
+          setTimeout(() => {
+            if (state.mode === "walking" || state.mode === "waving" || state.mode === "dancing") {
+              pickNewTarget();
+              if (!isMusicPlaying() && state.mode === "waving") {
+                state.mode = "walking";
+                showSprite(getWalkSpriteKey());
+              }
+            }
+          }, 90);
         }
+        runViewGuide(activeView, 450);
       }
     }
 
@@ -641,27 +1112,36 @@
       state.squishImpulse = -0.07;
       if (musicOn) {
         state.excitedUntil = now + 3000;
+        clearGuideTimers();
         if (state.mode === "sitting") {
           showSprite("sit_shades");
-          say("¡Lentes puestos! ♪", 2200);
+          say("¡Lentes puestos! Ella hizo letra y pista pensando en vos ♪", GUIDE_DURATION_MS);
         } else {
           if (state.mode === "walking" || state.mode === "waving") {
             state.mode = "dancing";
             pickNewTarget();
           }
           showSprite("dance2_shades");
-          say("¡Lentes puestos! ¡A bailar techno! ♪", 2500);
+          say("¡Lentes puestos! Ella hizo esta canción para vos ♪ ¡A bailar!", GUIDE_DURATION_MS);
+          if (getActiveViewName() === "songs") {
+            const nextTip = setTimeout(() => {
+              if (getActiveViewName() === "songs") {
+                say("Mientras escuchás, tocá el botón rojo '¡Apretame!' abajo ♥", GUIDE_DURATION_MS);
+              }
+            }, GUIDE_DURATION_MS + GUIDE_GAP_MS);
+            guideTimers.push(nextTip);
+          }
         }
         spawnBuddyFx(state.x + BUDDY_W / 2, state.y + 18, "note", 9);
       } else {
         if (state.mode === "dancing") {
-          startWaving("Sin lentes ♥ ¡Hola!", 2300);
+          startWaving("Sin lentes ♥ ¡Espero que te haya gustado la canción!", GUIDE_DURATION_MS);
         } else if (state.mode === "sitting") {
           showSprite("sit");
-          say("Sin lentes ♥", 1600);
+          say("Sin lentes ♥ ¡Espero que te guste!", GUIDE_DURATION_MS);
         } else {
           showSprite("wave");
-          say("Sin lentes ♥", 1600);
+          say("Sin lentes ♥", 3000);
         }
       }
     }
@@ -673,25 +1153,18 @@
     const beatIndex = Math.floor(beatFloat);
     const beatPhase = beatFloat - beatIndex;
 
-    // En cada beat techno, alternar sus 3 poses 3D reales CON LENTES!
+    // En cada 2 beats techno alternar poses 3D reales CON LENTES (fluido, sin parpadeo brusco!)
     if (beatIndex !== state.lastBeatIndex) {
       state.lastBeatIndex = beatIndex;
-      if (state.mode === "dancing" && musicOn) {
+      if (state.mode === "dancing" && musicOn && beatIndex % 2 === 0) {
         if (beatIndex >= state.nextPatternBeat) {
           state.dancePattern = (state.dancePattern + 1) % 3;
-          state.nextPatternBeat = beatIndex + 4;
+          state.nextPatternBeat = beatIndex + 8;
         }
-        const step = beatIndex % 4;
-        if (state.dancePattern === 0) {
-          showSprite(step % 2 === 0 ? "dance1_shades" : "dance3_shades");
-        } else if (state.dancePattern === 1) {
-          showSprite(step === 0 || step === 2 ? "dance2_shades" : "dance3_shades");
-        } else {
-          showSprite(step === 0 ? "dance1_shades" : step === 2 ? "dance2_shades" : "dance3_shades");
-        }
-        if (beatIndex % 2 === 0) {
-          spawnBuddyFx(state.x + BUDDY_W / 2, state.y + 14, "mix", 2);
-        }
+        const halfStep = Math.floor(beatIndex / 2) % 3;
+        const danceKeys = ["dance1_shades", "dance3_shades", "dance2_shades"];
+        showSprite(danceKeys[(halfStep + state.dancePattern) % 3]);
+        spawnBuddyFx(state.x + BUDDY_W / 2, state.y + 14, "mix", 2);
       }
     }
 
@@ -710,6 +1183,20 @@
         if (state.seatKind === "joystick" && now - state.sitStartedAt >= state.sitDurationMs) {
           hopOffJoystick();
         }
+      }
+    } else if (state.mode === "hopping_seat") {
+      // Salto parabólico fluido de una portada de juego a la siguiente (sin teletransporte!)
+      const dest = getGameSeatPoint(state.hopTargetIndex);
+      const rawT = Math.min(1, (now - state.hopStartAt) / Math.max(1, state.hopDurationMs));
+      const ease = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+      if (!dest || rawT >= 1) {
+        sitOnGameCover(state.hopTargetIndex, state.hopMessage, false);
+      } else {
+        const arcH = 68 * 4 * rawT * (1 - rawT);
+        state.x = state.hopFromX + (dest.x - state.hopFromX) * ease;
+        state.y = state.hopFromY + (dest.y - state.hopFromY) * ease - arcH;
+        state.vx = (dest.x - state.hopFromX) * 2.2;
+        state.vy = 0;
       }
     } else if (state.mode === "jumping") {
       state.vy += 980 * dt;
@@ -730,7 +1217,7 @@
           showSprite("dance1_shades");
           pickNewTarget();
         } else {
-          startWaving("¡Hola! ♥", 1900);
+          startWaving(null, 2800);
         }
       }
     } else if (state.mode === "waving") {
@@ -741,11 +1228,10 @@
       state.y += state.vy * dt;
       if (now >= state.waveUntil) {
         state.mode = "walking";
-        showSprite("walk");
+        showSprite(getWalkSpriteKey());
         pickNewTarget();
       }
     } else if (state.mode === "walking") {
-      showSprite("walk");
       if (state.targetX === null || state.targetY === null) {
         pickNewTarget();
       }
@@ -757,7 +1243,7 @@
         startWaving(null, 2400);
       } else {
         const arriveFactor = Math.min(1, dist / 95);
-        const speed = 28 + 56 * arriveFactor;
+        const speed = 32 + 58 * arriveFactor;
         const nx = dx / dist;
         const ny = dy / dist;
         const curveStrength = Math.sin(arriveFactor * Math.PI) * 0.22 * state.walkCurveSign;
@@ -769,8 +1255,13 @@
         state.x += state.vx * dt;
         state.y += state.vy * dt;
 
+        if (Math.abs(state.vx) > 14) {
+          state.facing = state.vx > 0 ? 1 : -1;
+        }
+
         const curSpeed = Math.hypot(state.vx, state.vy);
-        state.walkPhase += (curSpeed * 0.1) * dt;
+        state.walkPhase += (curSpeed * 0.115) * dt;
+        showSprite(getWalkSpriteKey());
       }
       const clamped = clampToViewport(state.x, state.y);
       state.x = clamped.x;
@@ -805,19 +1296,76 @@
       state.y = clamped.y;
     }
 
+    // Si Agus está libre (caminando, saludando o bailando) y queda tapando un botón importante,
+    // se desvía solito hacia espacio libre para no estorbar nunca.
+    if (state.mode === "waving" || state.mode === "walking" || state.mode === "dancing") {
+      const protectedRects = getProtectedButtonRects(false);
+      let pushX = 0;
+      let pushY = 0;
+      let blocked = false;
+      const buddyCx = state.x + BUDDY_W * 0.5;
+      const buddyCy = state.y + BUDDY_H * 0.5;
+
+      for (let i = 0; i < protectedRects.length; i++) {
+        const r = protectedRects[i];
+        if (rectOverlapArea(state.x, state.y, BUDDY_W, BUDDY_H, r) > 0) {
+          blocked = true;
+          const rCx = (r.left + r.right) * 0.5;
+          const rCy = (r.top + r.bottom) * 0.5;
+          let dx = buddyCx - rCx;
+          let dy = buddyCy - rCy;
+          const d = Math.hypot(dx, dy) || 1;
+          pushX += dx / d;
+          pushY += dy / d;
+        }
+      }
+
+      if (blocked) {
+        if (state.mode === "waving") {
+          state.mode = musicOn ? "dancing" : "walking";
+          showSprite(musicOn ? "dance1_shades" : getWalkSpriteKey());
+          pickNewTarget();
+        } else {
+          const pLen = Math.hypot(pushX, pushY) || 1;
+          state.vx += (pushX / pLen) * 260 * dt;
+          state.vy += (pushY / pLen) * 260 * dt;
+          if (
+            state.targetX !== null &&
+            state.targetY !== null &&
+            totalOverlapWithProtected(state.targetX, state.targetY, protectedRects) > 0
+          ) {
+            pickNewTarget();
+          }
+        }
+      }
+    }
+
+    // Re-evaluar transparencia de paso si el mouse quieto quedó sobre un botón por donde pasa Agus
+    if (
+      hasMousePos &&
+      !state.isDragging &&
+      (isPointOverBuddy(lastMouseX, lastMouseY) || buddy.classList.contains("is-yielding"))
+    ) {
+      updatePassThroughAt(lastMouseX, lastMouseY);
+    }
+
+    syncSeatedVisualStates();
     state.squishImpulse = damp(state.squishImpulse, 0, 11, dt);
 
-    // Transformaciones fluidas con resorte
+    // Transformaciones fluidas con profundidad 3D (perspectiva + giro Y/X + resorte)
     const tSec = now * 0.001;
     let targetVisX = 0, targetVisY = 0, targetTilt = 0;
+    let targetYaw = 0, targetPitch = 0;
     let targetScaleX = 1, targetScaleY = 1;
     let targetShadowOp = 1, targetShadowSc = 1;
 
     if (state.mode === "sitting") {
-      const seatScale = state.seatKind === "game" ? 0.8 : 1;
+      const seatScale = state.seatKind === "game" ? 0.76 : 0.9;
       const breathe = Math.sin(tSec * (musicOn ? 7.2 : 2.2));
-      targetVisY = breathe * (musicOn ? 2.2 : 1.2);
-      targetTilt = Math.sin(tSec * (musicOn ? 4.5 : 1.3)) * (musicOn ? 3.2 : 1.6);
+      targetVisY = breathe * (musicOn ? 2.0 : 1.1);
+      targetTilt = Math.sin(tSec * (musicOn ? 4.5 : 1.3)) * (musicOn ? 3.0 : 1.4);
+      targetYaw = Math.sin(tSec * (musicOn ? 3.6 : 0.9)) * (musicOn ? 8 : 5);
+      targetPitch = breathe * 2.5;
       targetScaleY = seatScale * (1 + breathe * 0.012);
       targetScaleX = seatScale * (1 - breathe * 0.008);
       targetShadowOp = 0;
@@ -825,18 +1373,25 @@
       const dragLean = Math.max(-18, Math.min(18, state.dragVelX * 1.05));
       state.dragVelX = damp(state.dragVelX, 0, 10, dt);
       targetTilt = dragLean + Math.sin(tSec * 7.5) * 3.2;
+      targetYaw = Math.max(-22, Math.min(22, dragLean * 1.1));
+      targetPitch = 6;
       targetScaleY = 1.045;
       targetScaleX = 0.965;
       targetShadowOp = 0;
-    } else if (state.mode === "jumping") {
-      targetTilt = Math.max(-12, Math.min(12, state.vx * 0.045));
-      targetScaleY = 1.05;
-      targetScaleX = 0.96;
+    } else if (state.mode === "jumping" || state.mode === "hopping_seat") {
+      targetTilt = Math.max(-12, Math.min(12, state.vx * 0.04));
+      targetYaw = Math.max(-16, Math.min(16, state.vx * 0.06));
+      targetPitch = state.mode === "hopping_seat" ? -6 : Math.max(-12, Math.min(12, -state.vy * 0.03));
+      const hopScale = state.mode === "hopping_seat" ? 0.85 : 1;
+      targetScaleY = hopScale * 1.05;
+      targetScaleX = hopScale * 0.96;
       targetShadowOp = 0;
     } else if (state.mode === "waving") {
       const sway = Math.sin(tSec * 4.6);
-      targetVisY = -Math.abs(sway) * 1.6;
-      targetTilt = sway * 3.8;
+      targetVisY = -Math.abs(sway) * 1.8;
+      targetTilt = sway * 3.6;
+      targetYaw = sway * 8.5;
+      targetPitch = Math.cos(tSec * 2.3) * 2.5;
       targetScaleY = 1 + Math.abs(sway) * 0.015;
       targetScaleX = 1 - Math.abs(sway) * 0.008;
       targetShadowOp = 1;
@@ -846,21 +1401,25 @@
       const stepSin = Math.sin(state.walkPhase);
       const stepArc = Math.abs(stepSin);
       targetVisX = stepSin * 2.4 * speedNorm;
-      targetVisY = -stepArc * 5.2 * speedNorm;
+      targetVisY = -stepArc * 6.2 * speedNorm;
       const velocityLean = Math.max(-4.5, Math.min(4.5, state.vx * 0.045));
-      targetTilt = velocityLean + stepSin * 3.0 * speedNorm;
-      targetScaleY = 1 + (stepArc - 0.35) * 0.034 * speedNorm;
+      targetTilt = velocityLean + stepSin * 3.2 * speedNorm;
+      targetYaw = state.facing * 9 * speedNorm + stepSin * 7.5 * speedNorm;
+      targetPitch = (state.vy * 0.045) + (stepArc - 0.4) * 4 * speedNorm;
+      targetScaleY = 1 + (stepArc - 0.35) * 0.036 * speedNorm;
       targetScaleX = 1 - (stepArc - 0.35) * 0.022 * speedNorm;
       targetShadowOp = 1;
-      targetShadowSc = 1 - stepArc * 0.09 * speedNorm;
+      targetShadowSc = 1 - stepArc * 0.11 * speedNorm;
     } else {
-      // MODO TECHNO A TODO RITMO (con las 3 poses reales con lentes!)
+      // MODO TECHNO A TODO RITMO (con las 3 poses reales con lentes + giro 3D!)
       const hop = Math.pow(Math.sin(beatPhase * Math.PI), 0.85);
       const groove = Math.sin(beatFloat * Math.PI);
       targetVisX = groove * 3.5;
       targetVisY = -hop * (excited ? 14 : 11);
       const velocityLean = Math.max(-5, Math.min(5, state.vx * 0.025));
       targetTilt = velocityLean + groove * (excited ? 7.5 : 6.0);
+      targetYaw = groove * (excited ? 16 : 12);
+      targetPitch = (hop - 0.4) * 9;
       targetScaleY = 1 + (hop - 0.38) * 0.088;
       targetScaleX = 1 - (hop - 0.38) * 0.056;
       targetShadowOp = 1;
@@ -870,30 +1429,169 @@
     state.visX = damp(state.visX, targetVisX, 14, dt);
     state.visY = damp(state.visY, targetVisY, 15, dt);
     state.visTilt = damp(state.visTilt, targetTilt, 12, dt);
+    state.visYaw = damp(state.visYaw, targetYaw, 11, dt);
+    state.visPitch = damp(state.visPitch, targetPitch, 11, dt);
     state.visScaleX = damp(state.visScaleX, targetScaleX + state.squishImpulse, 14, dt);
     state.visScaleY = damp(state.visScaleY, targetScaleY - state.squishImpulse, 14, dt);
     state.shadowOpacity = damp(state.shadowOpacity, targetShadowOp, 10, dt);
     state.shadowScale = damp(state.shadowScale, targetShadowSc, 14, dt);
 
     buddy.style.transform = `translate3d(${state.x.toFixed(2)}px, ${state.y.toFixed(2)}px, 0)`;
-    buddy.classList.toggle("bubble-below", state.y < 48);
-    spriteStage.style.transform = `translate3d(${state.visX.toFixed(2)}px, ${state.visY.toFixed(2)}px, 0) rotate(${state.visTilt.toFixed(2)}deg) scale(${state.visScaleX.toFixed(3)}, ${state.visScaleY.toFixed(3)})`;
+    buddy.classList.toggle("bubble-below", state.y < 64);
+    buddy.classList.toggle("bubble-align-left", state.x < 95);
+    buddy.classList.toggle("bubble-align-right", state.x + BUDDY_W > window.innerWidth - 95);
+    spriteStage.style.transform =
+      `perspective(680px) translate3d(${state.visX.toFixed(2)}px, ${state.visY.toFixed(2)}px, 0) ` +
+      `rotateY(${state.visYaw.toFixed(2)}deg) rotateX(${state.visPitch.toFixed(2)}deg) rotate(${state.visTilt.toFixed(2)}deg) ` +
+      `scale(${state.visScaleX.toFixed(3)}, ${state.visScaleY.toFixed(3)})`;
     shadowEl.style.opacity = state.shadowOpacity.toFixed(3);
     shadowEl.style.transform = `translateX(-50%) scale(${state.shadowScale.toFixed(3)})`;
+
+    // 1) Si hay un modelo real .glb/.fbx cargado en assets/personaje/3d/, usar Three.js PBR 3D real!
+    if (threeActive && threeEngine) {
+      let cursorLookX = 0;
+      let cursorLookY = 0;
+      if (hasMousePos) {
+        const bCx = state.x + BUDDY_W * 0.5;
+        const bCy = state.y + BUDDY_H * 0.38;
+        cursorLookX = Math.max(-1, Math.min(1, (lastMouseX - bCx) / 260));
+        cursorLookY = Math.max(-1, Math.min(1, (lastMouseY - bCy) / 260));
+      }
+      threeEngine.resize(BUDDY_W, BUDDY_H);
+      threeEngine.update({
+        dt,
+        tSec,
+        beatPhase,
+        mode: state.mode,
+        vx: state.vx,
+        vy: state.vy,
+        musicOn,
+        seatedOnPs5: state.mode === "sitting" && state.seatKind === "joystick",
+        cursorLookX,
+        cursorLookY
+      });
+    } else if (buddyDepthRenderer && !buddyDepthRenderer.isBroken()) {
+      // 2) Fallback: motor WebGL 3D volumétrico con acabado mate Pixar (cero plástico brillante)
+      if (!buddyDepthRenderer.hasKey(currentSpriteKey) && spriteImgs[currentSpriteKey]) {
+        buddyDepthRenderer.registerImage(currentSpriteKey, spriteImgs[currentSpriteKey], SPRITE_SCALES[currentSpriteKey]);
+      }
+      if (buddyDepthRenderer.hasKey(currentSpriteKey)) {
+        if (!buddyWebglActive) {
+          buddyWebglActive = true;
+          spriteStage.classList.add("has-webgl-3d");
+        }
+        buddyDepthRenderer.resize(BUDDY_W, BUDDY_H);
+
+        // Interacción 3D sutil con el puntero del mouse (Agus gira volumen y luz hacia donde mirás!)
+        let cursorLookX = 0;
+        let cursorLookY = 0;
+        if (hasMousePos) {
+          const bCx = state.x + BUDDY_W * 0.5;
+          const bCy = state.y + BUDDY_H * 0.4;
+          cursorLookX = Math.max(-1, Math.min(1, (lastMouseX - bCx) / 260));
+          cursorLookY = Math.max(-1, Math.min(1, (lastMouseY - bCy) / 260));
+        }
+
+        const tiltX = Math.max(-1, Math.min(1, state.visYaw / 20 + cursorLookX * 0.45));
+        const tiltY = Math.max(-1, Math.min(1, -state.visPitch / 18 + cursorLookY * 0.35));
+
+        const mixT = Math.max(0, Math.min(1, (now - spriteBlendStart) / SPRITE_BLEND_MS));
+        const darkMode = false;
+
+        const seatedOnPs5 = state.mode === "sitting" && state.seatKind === "joystick";
+        const dancingNow = state.mode === "dancing" && musicOn;
+        let ledIntensity = 0;
+        let ledPos = [-0.12, 0.78, 0.3];
+        if (seatedOnPs5) {
+          // Luz puntual roja desde la ranura LED del touchpad iluminando su jean y zapa izquierda!
+          ledIntensity = 0.62 + 0.32 * Math.sin(tSec * 2.6);
+          ledPos = [-0.14, 0.78, 0.26];
+        } else if (dancingNow) {
+          // Luces techno rítmicas recorriendo su relieve 3D en cada beat
+          const clubSide = Math.sin(beatFloat * Math.PI * 0.5);
+          ledIntensity = 0.4 + 0.36 * Math.pow(Math.sin(beatPhase * Math.PI), 0.7);
+          ledPos = [0.5 + clubSide * 0.75, 0.42, 0.34];
+        }
+
+        buddyDepthRenderer.render({
+          keyA: buddyDepthRenderer.hasKey(prevSpriteKey) && mixT < 1 ? prevSpriteKey : currentSpriteKey,
+          keyB: currentSpriteKey,
+          mix: mixT < 1 ? mixT : 0,
+          tiltX,
+          tiltY,
+          depthScale: 0.012,
+          pad: 0.0,
+          darkMode,
+          specular: 0.1,
+          rim: 0.24,
+          keyLight: [-0.52 + cursorLookX * 0.24, -0.62 + cursorLookY * 0.18, 0.76],
+          ledPos,
+          ledIntensity,
+          ledColor: [1.0, 0.16, 0.24]
+        });
+      }
+    }
 
     stepFx(dt);
     requestAnimationFrame(tick);
   }
 
+  // Salto automático de Agus entre las tarjetas de juegos a medida que se baja/sube leyendo la carta ("Sí")
+  let lastScrollHopAt = 0;
+  const scrollGameNotes = [
+    "¡El mejor equipo en It Takes Two! ♥",
+    "Dos personas tirando del mismo hilo ♥",
+    "¡Acompañándote en cada mapa de Dead Space! ♥",
+    "11 a 5 en colosos... ¡pero juntos ganamos siempre! 😄",
+    "¡Sin fatality esta vez! Ella te ama mucho ♥"
+  ];
+
+  function checkAutoHopOnScroll() {
+    if (getActiveViewName() !== "yes") return;
+    if (state.mode !== "sitting" || state.seatKind !== "game" || state.isDragging) return;
+    const now = performance.now();
+    if (now - lastScrollHopAt < 580) return;
+
+    const thumbs = getGameThumbs();
+    if (thumbs.length < 2) return;
+
+    // Elegir la portada visible más cercana a la zona cómoda de lectura (36% de la pantalla).
+    // Si hay dos portadas lado a lado (Call of Duty + Mortal Kombat), preferimos la derecha para no estorbar.
+    const idealY = window.innerHeight * 0.36;
+    let bestIdx = -1;
+    let bestDist = Infinity;
+
+    thumbs.forEach((el, idx) => {
+      const r = el.getBoundingClientRect();
+      if (r.width < 40 || r.height < 30) return;
+      if (r.top < 78 || r.top > window.innerHeight * 0.78) return;
+      const dist = Math.abs(r.top - idealY);
+      // Si están a la misma altura (fila dúo), desempatar a favor del índice derecho (idx mayor)
+      if (dist < bestDist - 8 || (Math.abs(dist - bestDist) <= 8 && idx > bestIdx)) {
+        bestDist = dist;
+        bestIdx = idx;
+      }
+    });
+
+    if (bestIdx !== -1 && bestIdx !== state.seatGameIndex) {
+      lastScrollHopAt = now;
+      const msg = now > bubbleVisibleUntil ? scrollGameNotes[bestIdx % scrollGameNotes.length] : null;
+      hopToGameCover(bestIdx, msg);
+    }
+  }
+
   window.addEventListener(
     "scroll",
     () => {
-      if (state.mode !== "sitting") return;
-      const seat = getCurrentSeatPoint();
-      if (!seat) return;
-      state.x = seat.x;
-      state.y = seat.y;
-      buddy.style.transform = `translate3d(${state.x.toFixed(2)}px, ${state.y.toFixed(2)}px, 0)`;
+      if (state.mode === "sitting") {
+        const seat = getCurrentSeatPoint();
+        if (seat) {
+          state.x = seat.x;
+          state.y = seat.y;
+          buddy.style.transform = `translate3d(${state.x.toFixed(2)}px, ${state.y.toFixed(2)}px, 0)`;
+        }
+        checkAutoHopOnScroll();
+      }
     },
     { passive: true }
   );

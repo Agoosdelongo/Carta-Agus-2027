@@ -1,0 +1,28 @@
+CARPETA DE AGUS 3D REAL (MOTOR THREE.JS PBR YA INTEGRADO Y LISTO)
+==================================================================
+
+El motor Three.js PBR (js/agus-three-engine.js) ya está activado y detecta
+automáticamente tus archivos 3D apenas los guardes acá:
+
+Opción A (todo en un solo archivo .glb):
+  - agus.glb  (con animaciones sit, walk, wave, dance embebidas)
+
+Opción B (malla .glb + clips Mixamo .fbx, o los 4 .fbx directos "With Skin"):
+  - sit.fbx   (Mixamo: Sitting Idle)
+  - walk.fbx  (Mixamo: Walking, tildar "In Place")
+  - wave.fbx  (Mixamo: Waving)
+  - dance.fbx (Mixamo: House Dancing o Hip Hop Dancing)
+
+Cómo generarlos en 2 minutos desde tu Agus actual:
+  1. Entrá a https://www.tripo3d.ai/app (o https://www.meshy.ai) con Google
+     y subí: assets/personaje/agus-dance-2.png -> descargá el .fbx o .glb.
+  2. Subilo a https://www.mixamo.com -> colocá los 5 puntitos -> descargá
+     sit.fbx, walk.fbx ("In Place"), wave.fbx y dance.fbx ("With Skin").
+  3. Copiá esos archivos en esta carpeta (assets/personaje/3d/) y avisame
+     para subirlos a Netlify — Three.js los activa automáticamente con:
+       * Materiales PBR mate tipo Pixar (piel suave, pelo sedoso, algodón y
+         denim mate, zapas mate — cero plástico brillante)
+       * Iluminación de estudio de 3 puntos (softbox arriba-izq, relleno, rim)
+       * Sombra de contacto suave real + luz roja LED del PS5
+       * Giro lateral/frontal coherente + ritmo de paso acoplado (cero deslizamiento)
+       * Lentes negros 3D acoplados al hueso de la cabeza cuando suena la música
