@@ -3346,3 +3346,45 @@ body {
     width: min(74vw, 480px);
   }
 }
+
+/* =========================================================
+   OPTIMIZACIÓN GPU 60FPS PARA CELULARES (ANDROID & iOS)
+   ========================================================= */
+@media (max-width: 820px), (pointer: coarse) {
+  .buddy-sprite-img,
+  .buddy-3d-canvas {
+    filter: none !important;
+  }
+
+  .buddy-seat-ao,
+  .buddy-led-bounce {
+    filter: none !important;
+    mix-blend-mode: normal;
+  }
+
+  .buddy-sprite-stage {
+    transform-style: flat;
+  }
+
+  .re-welcome-garland img,
+  .typewriter-3d-img,
+  .re-prop-btn img {
+    filter: drop-shadow(0 5px 7px rgba(29, 25, 26, 0.15));
+  }
+
+  .umbrella-stamp {
+    filter: none;
+    mix-blend-mode: normal;
+  }
+
+  .save-room-stage,
+  .ps5-music-console,
+  .letter-game-block,
+  .romantic-letter-card {
+    contain: layout style;
+  }
+
+  .ps5-hero-svg {
+    filter: none !important;
+  }
+}

@@ -15,6 +15,10 @@
 (function () {
   "use strict";
 
+  const isMobileLite =
+    (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+    window.innerWidth <= 820;
+
   function computeBuddySize() {
     const small = window.innerWidth < 520 || window.innerHeight < 560;
     return small ? { w: 94, h: 126 } : { w: 120, h: 160 };
@@ -101,9 +105,11 @@
   setTimeout(bootThreeEngineIfPresent, 80);
   window.addEventListener("load", bootThreeEngineIfPresent);
 
-  const buddyDepthRenderer = window.Depth3DEngine
-    ? window.Depth3DEngine.create(buddy3dCanvas, { preset: "character" })
-    : null;
+  // En celulares usamos los sprites Pixar 3D nativos acelerados por GPU (evita shader WebGL pesado a 60fps!)
+  const buddyDepthRenderer =
+    !isMobileLite && window.Depth3DEngine
+      ? window.Depth3DEngine.create(buddy3dCanvas, { preset: "character" })
+      : null;
   let buddyWebglActive = false;
 
   let currentSpriteKey = "sit";
@@ -111,10 +117,14 @@
   let spriteBlendStart = 0;
   const SPRITE_BLEND_MS = 180;
 
-  // Pre-cargar las poses intactas (sirven como fuente del motor 3D y fallback automático)
+  // Pre-cargar las poses intactas (en móvil las poses con lentes se decodifican en segundo plano sin trabar el inicio)
   const spriteImgs = {};
   Object.keys(SPRITES).forEach((key) => {
     const img = document.createElement("img");
+    img.decoding = "async";
+    if (isMobileLite && key.includes("shades")) {
+      img.loading = "lazy";
+    }
     img.src = SPRITES[key];
     img.alt = "";
     img.draggable = false;
@@ -166,9 +176,13 @@
   const fxCtx = fxCanvas.getContext("2d");
 
   let fxParticles = [];
+  let fxCanvasDirty = false;
 
   function resizeFx() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const mobileNow =
+      (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+      window.innerWidth <= 820;
+    const dpr = mobileNow ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     fxCanvas.width = window.innerWidth * dpr;
     fxCanvas.height = window.innerHeight * dpr;
     fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -178,6 +192,7 @@
     BUDDY_H = nextSize.h;
     buddy.style.width = `${BUDDY_W}px`;
     buddy.style.height = `${BUDDY_H}px`;
+    invalidateSeatCache();
     if (state && state.mode !== "sitting") {
       const c = clampToViewport(state.x, state.y);
       state.x = c.x;
@@ -188,7 +203,8 @@
 
   function spawnBuddyFx(x, y, type, count) {
     const colors = ["#C81E2B", "#E0313F", "#1D191A", "#F06570"];
-    for (let i = 0; i < count; i++) {
+    const finalCount = isMobileLite ? Math.max(2, Math.ceil(count * 0.6)) : count;
+    for (let i = 0; i < finalCount; i++) {
       fxParticles.push({
         x: x + (Math.random() - 0.5) * 44,
         y: y + (Math.random() - 0.5) * 18,
@@ -202,9 +218,17 @@
         maxAge: 0.9 + Math.random() * 0.45
       });
     }
+    fxCanvasDirty = true;
   }
 
   function stepFx(dt) {
+    if (fxParticles.length === 0) {
+      if (fxCanvasDirty) {
+        fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        fxCanvasDirty = false;
+      }
+      return;
+    }
     fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     fxParticles = fxParticles.filter((p) => {
       p.age += dt;
@@ -223,6 +247,7 @@
       fxCtx.restore();
       return true;
     });
+    fxCanvasDirty = true;
   }
 
   function damp(current, target, lambda, dt) {
@@ -383,9 +408,14 @@
     };
   }
 
+  let lastSeatedVisualKey = "";
   function syncSeatedVisualStates() {
     const seatedOnPs5 = state.mode === "sitting" && state.seatKind === "joystick";
     const seatedOnGame = state.mode === "sitting" && state.seatKind === "game";
+    const key = `${seatedOnPs5 ? 1 : 0}:${seatedOnGame ? state.seatGameIndex : -1}`;
+    if (key === lastSeatedVisualKey) return;
+    lastSeatedVisualKey = key;
+
     buddy.classList.toggle("is-seated-ps5", seatedOnPs5);
     buddy.classList.toggle("is-seated-game", seatedOnGame);
     const svg = document.getElementById("ps5-controller");
@@ -418,11 +448,25 @@
     };
   }
 
-  function getCurrentSeatPoint() {
-    if (state.seatKind === "game") {
-      return getGameSeatPoint(state.seatGameIndex);
+  let cachedSeatPoint = null;
+  let cachedSeatAt = 0;
+
+  function invalidateSeatCache() {
+    cachedSeatPoint = null;
+    cachedSeatAt = 0;
+  }
+
+  function getCurrentSeatPoint(force) {
+    const now = performance.now();
+    if (!force && cachedSeatPoint && now - cachedSeatAt < 320) {
+      return cachedSeatPoint;
     }
-    return getJoystickSeatPoint();
+    cachedSeatPoint =
+      state.seatKind === "game"
+        ? getGameSeatPoint(state.seatGameIndex)
+        : getJoystickSeatPoint();
+    cachedSeatAt = now;
+    return cachedSeatPoint;
   }
 
   function sitOnGameCover(index, message, animateEntry) {
@@ -1057,6 +1101,12 @@
   let lastFrameTime = performance.now();
 
   function tick(now) {
+    if (document.hidden) {
+      lastFrameTime = now;
+      requestAnimationFrame(tick);
+      return;
+    }
+
     const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
     lastFrameTime = now;
 
@@ -1065,6 +1115,7 @@
 
     // Detectar cambio de pantalla -> activar la guía de 7s de esa vista y reubicar a Agus
     if (activeView !== state.lastActiveView) {
+      invalidateSeatCache();
       state.lastActiveView = activeView;
       if (activeView === "yes") {
         // Sentarse tranquilo en la portada de It Takes Two con aterrizaje suave
@@ -1436,16 +1487,35 @@
     state.shadowOpacity = damp(state.shadowOpacity, targetShadowOp, 10, dt);
     state.shadowScale = damp(state.shadowScale, targetShadowSc, 14, dt);
 
-    buddy.style.transform = `translate3d(${state.x.toFixed(2)}px, ${state.y.toFixed(2)}px, 0)`;
-    buddy.classList.toggle("bubble-below", state.y < 64);
-    buddy.classList.toggle("bubble-align-left", state.x < 95);
-    buddy.classList.toggle("bubble-align-right", state.x + BUDDY_W > window.innerWidth - 95);
-    spriteStage.style.transform =
-      `perspective(680px) translate3d(${state.visX.toFixed(2)}px, ${state.visY.toFixed(2)}px, 0) ` +
-      `rotateY(${state.visYaw.toFixed(2)}deg) rotateX(${state.visPitch.toFixed(2)}deg) rotate(${state.visTilt.toFixed(2)}deg) ` +
-      `scale(${state.visScaleX.toFixed(3)}, ${state.visScaleY.toFixed(3)})`;
-    shadowEl.style.opacity = state.shadowOpacity.toFixed(3);
-    shadowEl.style.transform = `translateX(-50%) scale(${state.shadowScale.toFixed(3)})`;
+    buddy.style.transform = `translate3d(${state.x.toFixed(1)}px, ${state.y.toFixed(1)}px, 0)`;
+    const wantBelow = state.y < 64;
+    const wantLeft = state.x < 95;
+    const wantRight = state.x + BUDDY_W > window.innerWidth - 95;
+    if (wantBelow !== state._prevBelow) {
+      state._prevBelow = wantBelow;
+      buddy.classList.toggle("bubble-below", wantBelow);
+    }
+    if (wantLeft !== state._prevLeft) {
+      state._prevLeft = wantLeft;
+      buddy.classList.toggle("bubble-align-left", wantLeft);
+    }
+    if (wantRight !== state._prevRight) {
+      state._prevRight = wantRight;
+      buddy.classList.toggle("bubble-align-right", wantRight);
+    }
+    if (isMobileLite) {
+      spriteStage.style.transform =
+        `translate3d(${state.visX.toFixed(1)}px, ${state.visY.toFixed(1)}px, 0) ` +
+        `rotate(${state.visTilt.toFixed(1)}deg) ` +
+        `scale(${state.visScaleX.toFixed(3)}, ${state.visScaleY.toFixed(3)})`;
+    } else {
+      spriteStage.style.transform =
+        `perspective(680px) translate3d(${state.visX.toFixed(2)}px, ${state.visY.toFixed(2)}px, 0) ` +
+        `rotateY(${state.visYaw.toFixed(2)}deg) rotateX(${state.visPitch.toFixed(2)}deg) rotate(${state.visTilt.toFixed(2)}deg) ` +
+        `scale(${state.visScaleX.toFixed(3)}, ${state.visScaleY.toFixed(3)})`;
+    }
+    shadowEl.style.opacity = state.shadowOpacity.toFixed(2);
+    shadowEl.style.transform = `translateX(-50%) scale(${state.shadowScale.toFixed(2)})`;
 
     // 1) Si hay un modelo real .glb/.fbx cargado en assets/personaje/3d/, usar Three.js PBR 3D real!
     if (threeActive && threeEngine) {
@@ -1580,18 +1650,24 @@
     }
   }
 
+  let scrollRafPending = false;
   window.addEventListener(
     "scroll",
     () => {
-      if (state.mode === "sitting") {
-        const seat = getCurrentSeatPoint();
-        if (seat) {
-          state.x = seat.x;
-          state.y = seat.y;
-          buddy.style.transform = `translate3d(${state.x.toFixed(2)}px, ${state.y.toFixed(2)}px, 0)`;
+      if (state.mode !== "sitting" || scrollRafPending) return;
+      scrollRafPending = true;
+      requestAnimationFrame(() => {
+        scrollRafPending = false;
+        if (state.mode === "sitting") {
+          const seat = getCurrentSeatPoint(true);
+          if (seat) {
+            state.x = seat.x;
+            state.y = seat.y;
+            buddy.style.transform = `translate3d(${state.x.toFixed(1)}px, ${state.y.toFixed(1)}px, 0)`;
+          }
+          checkAutoHopOnScroll();
         }
-        checkAutoHopOnScroll();
-      }
+      });
     },
     { passive: true }
   );

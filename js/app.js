@@ -389,18 +389,25 @@
   // =========================================================
   // FONDO ANIMADO PLAYSTATION (△ ○ × □ Y CORAZONCITOS)
   // =========================================================
+  const isMobileLite =
+    (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+    window.innerWidth <= 820;
+
   const ambientCanvas = document.getElementById("ps-ambient-canvas");
   const ambientCtx = ambientCanvas ? ambientCanvas.getContext("2d") : null;
   let ambientShapes = [];
 
   function initAmbientShapes() {
     if (!ambientCanvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const mobileNow =
+      (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+      window.innerWidth <= 820;
+    const dpr = mobileNow ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     ambientCanvas.width = window.innerWidth * dpr;
     ambientCanvas.height = window.innerHeight * dpr;
     if (ambientCtx) ambientCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const count = window.innerWidth < 560 ? 18 : 28;
+    const count = mobileNow ? 10 : 24;
     const kinds = ["tri", "cir", "cross", "sq", "heart"];
     ambientShapes = Array.from({ length: count }, (_, idx) => {
       const depth = 0.45 + Math.random() * 0.85;
@@ -420,7 +427,11 @@
     });
   }
 
-  window.addEventListener("resize", initAmbientShapes);
+  let ambientResizeTimer = null;
+  window.addEventListener("resize", () => {
+    if (ambientResizeTimer) clearTimeout(ambientResizeTimer);
+    ambientResizeTimer = setTimeout(initAmbientShapes, 160);
+  });
   initAmbientShapes();
 
   function drawAmbientSymbol(c, shape) {
@@ -468,24 +479,40 @@
   }
 
   let lastPsLoopTime = performance.now();
+  let lastAmbientDraw = 0;
+  let lastStickLX = 999;
+  let lastStickLY = 999;
+  let lastStickRX = 999;
+  let lastStickRY = 999;
+  let lastSheenX = 999;
+
   function animatePs5AndAmbient(now) {
+    if (document.hidden) {
+      lastPsLoopTime = now;
+      requestAnimationFrame(animatePs5AndAmbient);
+      return;
+    }
+
     const dt = Math.min(0.05, Math.max(0.001, (now - lastPsLoopTime) / 1000));
     lastPsLoopTime = now;
     const t = now * 0.001;
     const inIntro = viewIntro && viewIntro.classList.contains("view-active");
 
-    // 1. Actualizar partículas de fondo (△ ○ × □ y corazones)
-    if (ambientCtx) {
+    // 1. Actualizar partículas de fondo (en móvil a ~26fps y DPR 1 para máxima fluidez 60fps!)
+    const ambientMinInterval = isMobileLite ? 38 : 16;
+    if (ambientCtx && now - lastAmbientDraw >= ambientMinInterval) {
+      const ambDt = lastAmbientDraw ? Math.min(0.08, (now - lastAmbientDraw) / 1000) : dt;
+      lastAmbientDraw = now;
       const w = window.innerWidth;
       const h = window.innerHeight;
       ambientCtx.clearRect(0, 0, w, h);
-      const pxShift = tiltState.pointerNormX * 14;
-      const pyShift = tiltState.pointerNormY * 10;
+      const pxShift = isMobileLite ? 0 : tiltState.pointerNormX * 14;
+      const pyShift = isMobileLite ? 0 : tiltState.pointerNormY * 10;
 
       for (const sh of ambientShapes) {
-        sh.y += sh.vy * dt;
-        sh.x += (sh.vx + Math.sin(t * 0.7 + sh.depth * 4) * 5) * dt;
-        sh.angle += sh.spin * dt;
+        sh.y += sh.vy * ambDt;
+        sh.x += (sh.vx + Math.sin(t * 0.7 + sh.depth * 4) * 5) * ambDt;
+        sh.angle += sh.spin * ambDt;
 
         if (sh.y < -30) {
           sh.y = h + 26;
@@ -495,7 +522,7 @@
         if (sh.x > w + 30) sh.x = -26;
 
         ambientCtx.save();
-        ambientCtx.globalAlpha = inIntro ? sh.alpha : sh.alpha * 0.55;
+        ambientCtx.globalAlpha = inIntro ? sh.alpha : sh.alpha * 0.5;
         ambientCtx.translate(sh.x - pxShift * sh.depth, sh.y - pyShift * sh.depth);
         ambientCtx.rotate(sh.angle);
         drawAmbientSymbol(ambientCtx, sh);
@@ -503,58 +530,69 @@
       }
     }
 
-    // 2. Flotación suave + inclinación natural y nítida (sin deformar el joystick) + sticks móviles
+    // 2. Flotación suave GPU + sticks móviles (sin re-rasterizar SVG innecesariamente en móvil!)
     if (inIntro && ps5Controller && bootComplete) {
       const smooth = 1 - Math.exp(-7.5 * dt);
-      const idleRx = Math.sin(t * 1.15) * 1.2;
-      const idleRy = Math.cos(t * 0.85) * 1.5;
-      tiltState.rx += (tiltState.targetRx + idleRx - tiltState.rx) * smooth;
-      tiltState.ry += (tiltState.targetRy + idleRy - tiltState.ry) * smooth;
+      const floatY = Math.sin(t * 1.65) * (isMobileLite ? 3.4 : 4.5);
 
-      const floatY = Math.sin(t * 1.65) * 4.5;
-      ps5Controller.style.transform =
-        `translateY(${floatY.toFixed(2)}px) rotateX(${tiltState.rx.toFixed(2)}deg) rotateY(${tiltState.ry.toFixed(2)}deg)`;
+      if (isMobileLite) {
+        ps5Controller.style.transform = `translate3d(0, ${floatY.toFixed(2)}px, 0)`;
+      } else {
+        const idleRx = Math.sin(t * 1.15) * 1.2;
+        const idleRy = Math.cos(t * 0.85) * 1.5;
+        tiltState.rx += (tiltState.targetRx + idleRx - tiltState.rx) * smooth;
+        tiltState.ry += (tiltState.targetRy + idleRy - tiltState.ry) * smooth;
 
-      if (ps5Glow) {
-        ps5Glow.style.transform =
-          `translate(calc(-50% + ${(tiltState.ry * 2.0).toFixed(1)}px), calc(-50% + ${(-tiltState.rx * 1.8 + floatY * 0.45).toFixed(1)}px))`;
+        ps5Controller.style.transform =
+          `translate3d(0, ${floatY.toFixed(2)}px, 0) rotateX(${tiltState.rx.toFixed(2)}deg) rotateY(${tiltState.ry.toFixed(2)}deg)`;
+
+        if (ps5Glow) {
+          ps5Glow.style.transform =
+            `translate(calc(-50% + ${(tiltState.ry * 2.0).toFixed(1)}px), calc(-50% + ${(-tiltState.rx * 1.8 + floatY * 0.45).toFixed(1)}px))`;
+        }
+
+        if (ps5Sheen) {
+          const sheenX = Math.round(240 + tiltState.ry * 26);
+          if (Math.abs(sheenX - lastSheenX) >= 2) {
+            lastSheenX = sheenX;
+            ps5Sheen.setAttribute("x", String(sheenX));
+          }
+        }
       }
 
-      if (ps5Sheen) {
-        // Barrido suave de brillo sobre la carcasa
-        const sheenX = 240 + tiltState.ry * 26 + Math.sin(t * 0.9) * 50;
-        ps5Sheen.setAttribute("x", sheenX.toFixed(1));
-      }
-
-      // Sticks analógicos L3 y R3 siguen sutilmente al puntero o al arrastre directo!
+      // Sticks analógicos L3 y R3: solo actualizan el SVG cuando realmente se mueven!
       const stickSmooth = 1 - Math.exp(-13 * dt);
       const targetLX =
         tiltState.activeStick === "L"
           ? tiltState.stickDragX
-          : tiltState.pointerNormX * 6.5;
+          : isMobileLite ? 0 : tiltState.pointerNormX * 6.5;
       const targetLY =
         tiltState.activeStick === "L"
           ? tiltState.stickDragY
-          : tiltState.pointerNormY * 5.6;
+          : isMobileLite ? 0 : tiltState.pointerNormY * 5.6;
       const targetRX =
         tiltState.activeStick === "R"
           ? tiltState.stickDragX
-          : tiltState.pointerNormX * 6.5;
+          : isMobileLite ? 0 : tiltState.pointerNormX * 6.5;
       const targetRY =
         tiltState.activeStick === "R"
           ? tiltState.stickDragY
-          : tiltState.pointerNormY * 5.6;
+          : isMobileLite ? 0 : tiltState.pointerNormY * 5.6;
 
       tiltState.lX += (targetLX - tiltState.lX) * stickSmooth;
       tiltState.lY += (targetLY - tiltState.lY) * stickSmooth;
       tiltState.rX += (targetRX - tiltState.rX) * stickSmooth;
       tiltState.rY += (targetRY - tiltState.rY) * stickSmooth;
 
-      if (stickLCap) {
-        stickLCap.setAttribute("transform", `translate(${tiltState.lX.toFixed(2)} ${tiltState.lY.toFixed(2)})`);
+      if (stickLCap && (Math.abs(tiltState.lX - lastStickLX) > 0.08 || Math.abs(tiltState.lY - lastStickLY) > 0.08)) {
+        lastStickLX = tiltState.lX;
+        lastStickLY = tiltState.lY;
+        stickLCap.setAttribute("transform", `translate(${tiltState.lX.toFixed(1)} ${tiltState.lY.toFixed(1)})`);
       }
-      if (stickRCap) {
-        stickRCap.setAttribute("transform", `translate(${tiltState.rX.toFixed(2)} ${tiltState.rY.toFixed(2)})`);
+      if (stickRCap && (Math.abs(tiltState.rX - lastStickRX) > 0.08 || Math.abs(tiltState.rY - lastStickRY) > 0.08)) {
+        lastStickRX = tiltState.rX;
+        lastStickRY = tiltState.rY;
+        stickRCap.setAttribute("transform", `translate(${tiltState.rX.toFixed(1)} ${tiltState.rY.toFixed(1)})`);
       }
     }
 
