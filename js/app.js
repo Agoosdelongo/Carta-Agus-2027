@@ -455,6 +455,44 @@
     heart: "#C81E2B"
   };
 
+  // Gyarados voladores en el fondo (misma capa trasera que los símbolos de PlayStation, nunca tapa texto!)
+  const ambientGyaradosImg = new Image();
+  let ambientGyaradosReady = false;
+  ambientGyaradosImg.onload = () => {
+    ambientGyaradosReady = true;
+  };
+  ambientGyaradosImg.src = "assets/pokemon/gyarados.png";
+
+  const flyingGyarados = [
+    {
+      x: -110,
+      yRatio: 0.24,
+      dir: 1,
+      speed: 44,
+      size: 132,
+      waveAmp: 34,
+      waveFreq: 1.15,
+      phase: 0.4,
+      depth: 0.85,
+      alphaYes: 0.34,
+      alphaOther: 0.2
+    },
+    {
+      x: window.innerWidth + 140,
+      yRatio: 0.72,
+      dir: -1,
+      speed: 34,
+      size: 98,
+      waveAmp: 26,
+      waveFreq: 0.9,
+      phase: 2.7,
+      depth: 0.55,
+      alphaYes: 0.24,
+      alphaOther: 0.14,
+      desktopOnly: true
+    }
+  ];
+
   function drawAmbientSymbol(c, shape, usePsColors) {
     const s = shape.size;
     const color = usePsColors
@@ -558,6 +596,47 @@
         ambientCtx.rotate(sh.angle);
         drawAmbientSymbol(ambientCtx, sh, inYes);
         ambientCtx.restore();
+      }
+
+      // 1b. Gyarados volando suavemente en el fondo (detrás de todas las tarjetas)
+      if (ambientGyaradosReady) {
+        for (const gy of flyingGyarados) {
+          if (gy.desktopOnly && isMobileLite) continue;
+          const drawSize = isMobileLite ? gy.size * 0.72 : gy.size;
+          gy.x += gy.dir * gy.speed * ambDt;
+
+          const margin = drawSize * 1.15;
+          if (gy.dir > 0 && gy.x > w + margin) {
+            gy.dir = -1;
+            gy.yRatio = 0.16 + Math.random() * 0.66;
+            gy.phase = Math.random() * Math.PI * 2;
+          } else if (gy.dir < 0 && gy.x < -margin) {
+            gy.dir = 1;
+            gy.yRatio = 0.16 + Math.random() * 0.66;
+            gy.phase = Math.random() * Math.PI * 2;
+          }
+
+          const waveY = Math.sin(t * gy.waveFreq + gy.phase) * gy.waveAmp;
+          const slope = Math.cos(t * gy.waveFreq + gy.phase) * 0.14;
+          const bobScale = 1 + Math.sin(t * 2.1 + gy.phase) * 0.035;
+          const drawX = gy.x - pxShift * gy.depth;
+          const drawY = h * gy.yRatio + waveY - pyShift * gy.depth;
+
+          ambientCtx.save();
+          ambientCtx.globalAlpha = inYes ? gy.alphaYes : gy.alphaOther;
+          ambientCtx.translate(drawX, drawY);
+          // gyarados.png mira hacia la izquierda por defecto: espejamos al volar hacia la derecha
+          ambientCtx.scale((gy.dir > 0 ? -1 : 1) * bobScale, bobScale);
+          ambientCtx.rotate(-slope);
+          ambientCtx.drawImage(
+            ambientGyaradosImg,
+            -drawSize / 2,
+            -drawSize / 2,
+            drawSize,
+            drawSize
+          );
+          ambientCtx.restore();
+        }
       }
     }
 
