@@ -4166,6 +4166,15 @@ body {
   animation: impactoShake 0.46s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.impacto-johnson-img {
+  height: 152px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 8px 14px rgba(29, 25, 26, 0.2));
+}
+
 .impacto-word {
   font-family: var(--font-pixel);
   font-size: clamp(1.25rem, 5vw, 1.7rem);
