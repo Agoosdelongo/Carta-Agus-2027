@@ -435,9 +435,11 @@
     const rect = el.getBoundingClientRect();
     if (rect.width < 40 || rect.height < 30) return null;
 
-    // Sentado prolijamente SOBRE el borde superior sólido de la tarjeta del juego (como una repisa real):
-    // así nunca queda cortado por el borde rosa ni flotando sobre los logos o personajes de las fotos!
-    const insetRight = Math.min(76, Math.max(44, rect.width * 0.14));
+    // Sentado prolijamente SOBRE el borde superior derecho de la tarjeta del juego (opuesto al personaje del juego a la izquierda!):
+    const isDuoBattle = el.classList.contains("letter-game-block-duo");
+    const insetRight = isDuoBattle
+      ? Math.min(54, Math.max(34, rect.width * 0.09))
+      : Math.min(76, Math.max(44, rect.width * 0.14));
     return {
       x: rect.right - insetRight - BUDDY_W / 2,
       y: rect.top - BUDDY_H * 0.72,

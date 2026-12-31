@@ -1544,27 +1544,23 @@
   renderGallery();
 
   // =========================================================
-  // 7.5 CAMEOS PIXAR 3D EN LAS ORILLAS DE LA CARTA + KANO VS GHOST
+  // 7.5 CAMEOS PIXAR 3D MONTADOS EN SUS PROPIAS PORTADAS + DUELO GHOST VS KANO
   // =========================================================
-  const cameosLayer = document.getElementById("letter-cameos-layer");
-  const CAMEO_DEFS = {
+  const CARD_CAMEOS = {
     leon: {
-      side: "left",
       name: "LEON",
       img: "assets/cameos/leon.png",
       quote: "¡Hola Agus! Leon reportándose 🌿",
       taps: ["Traje hierba verde para todo el 2027 🌿", "¡Bienvenido al Save Room del amor! ♥"]
     },
     itt: {
-      side: "right",
       duo: true,
       name: "CODY & MAY",
       img: "assets/cameos/it-takes-two.png",
-      quote: "¡El mejor equipo co-op del mundo! 🙌",
+      quote: "¡El mejor equipo co-op! 🙌",
       taps: ["¡Si se caen, se levantan juntos! ♥", "¡Nivel 2027 desbloqueado! 🙌"]
     },
     unravel: {
-      side: "left",
       duo: true,
       name: "UNRAVEL TWO",
       img: "assets/cameos/unravel-two.png",
@@ -1572,204 +1568,140 @@
       taps: ["¡Siempre tirando para el mismo lado! ♥", "¡Sosteniéndose uno al otro! 🧶"]
     },
     deadspace: {
-      side: "right",
       name: "ISAAC",
       img: "assets/cameos/dead-space.png",
-      quote: "¡Gracias Leon, todo bajo control! 🔦",
-      taps: ["¡Sin perderse en el mapa este 2027! 🔦", "¡Siempre te cubro la espalda! ♥"]
+      quote: "¡Sin perderse en el mapa! 🔦",
+      taps: ["¡Acá tenés mi respaldo en todo! 🔦", "¡Acompañándote en cada logro! ♥"]
     },
     colossus: {
-      side: "left",
       name: "WANDER",
       img: "assets/cameos/colossus.png",
-      quote: "11 a 5... ¡pero qué equipazo! ⚔️",
+      quote: "11 a 5... ¡qué equipazo! ⚔️",
       taps: ["¡Con vos al mando no hay coloso imposible! ⚔️", "¡Paz total cuando agarrás el joystick! ♥"]
     },
     ghost: {
-      side: "left",
-      battle: "left",
       name: "GHOST",
       img: "assets/cameos/ghost.png",
+      battle: "left",
       quote: "¡1v1 ahora, Kano! 🎯",
       taps: ["¡Cuidado con ese ojo láser! 🎯", "¡Revancha en Call of Duty! 😂"]
     },
     kano: {
-      side: "right",
-      battle: "right",
       name: "KANO",
       img: "assets/cameos/kano.png",
+      battle: "right",
       quote: "¡Fatality sin piedad! 🔴",
       taps: ["¡Probá esquivar mi láser, Ghost! 🔴", "¡Al final siempre muertos de risa! 😂"]
     }
   };
 
-  const cameoNodes = {};
-  let battleFxEl = null;
-  let clashTagEl = null;
-  let activeCameoScene = "";
-  let clashWords = ["¡PEW! 💥", "¡FATALITY! 🔴", "¡1v1! 🎯", "¡REVANCHA! 😂"];
+  const clashWords = ["¡PEW! 💥", "¡FATALITY! 🔴", "¡1v1! 🎯", "¡REVANCHA! 😂"];
   let clashWordIdx = 0;
 
-  function triggerBattleClash() {
-    if (!battleFxEl || !clashTagEl) return;
-    clashTagEl.textContent = clashWords[clashWordIdx % clashWords.length];
-    clashWordIdx += 1;
-    battleFxEl.classList.remove("is-clash");
-    void battleFxEl.offsetWidth;
-    battleFxEl.classList.add("is-clash");
-  }
+  function createCardCameo(key, extraClass, onBattleTap) {
+    const def = CARD_CAMEOS[key];
+    if (!def) return null;
 
-  function initLetterCameos() {
-    if (!cameosLayer) return;
-    cameosLayer.innerHTML = "";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `card-cameo cameo-actor${def.duo ? " card-cameo-duo" : ""}${def.battle ? " is-battle-" + def.battle : ""}${extraClass ? " " + extraClass : ""}`;
+    btn.setAttribute("aria-label", def.name);
 
-    Object.entries(CAMEO_DEFS).forEach(([key, def]) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `cameo-actor cameo-${def.side}${def.duo ? " cameo-actor-duo" : ""}${def.battle ? " is-battle-" + def.battle : ""}`;
-      btn.setAttribute("aria-label", def.name);
+    const bubble = document.createElement("span");
+    bubble.className = "card-cameo-bubble";
+    bubble.textContent = def.quote;
 
-      const bubble = document.createElement("span");
-      bubble.className = "cameo-bubble";
-      bubble.textContent = def.quote;
+    const wrap = document.createElement("span");
+    wrap.className = "card-cameo-img-wrap";
 
-      const wrap = document.createElement("span");
-      wrap.className = "cameo-img-wrap";
+    const img = document.createElement("img");
+    img.src = def.img;
+    img.alt = def.name;
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.draggable = false;
+    wrap.appendChild(img);
 
-      const img = document.createElement("img");
-      img.src = def.img;
-      img.alt = def.name;
-      img.loading = "lazy";
-      img.decoding = "async";
-      img.draggable = false;
-      wrap.appendChild(img);
+    btn.appendChild(bubble);
+    btn.appendChild(wrap);
 
-      const tag = document.createElement("span");
-      tag.className = "cameo-name-tag";
-      tag.textContent = def.name;
-
-      btn.appendChild(bubble);
-      btn.appendChild(wrap);
-      btn.appendChild(tag);
-
-      let tapCount = 0;
-      btn.addEventListener("click", () => {
-        playRePickupSound();
-        btn.classList.remove("is-tapped");
-        void btn.offsetWidth;
-        btn.classList.add("is-tapped");
-        setTimeout(() => btn.classList.remove("is-tapped"), 520);
-        if (def.taps && def.taps.length) {
-          bubble.textContent = def.taps[tapCount % def.taps.length];
-          tapCount += 1;
-        }
-        if (key === "ghost" || key === "kano") {
-          triggerBattleClash();
-        }
-      });
-
-      cameosLayer.appendChild(btn);
-      cameoNodes[key] = { el: btn, bubble, defaultQuote: def.quote };
+    let tapCount = 0;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      playRePickupSound();
+      btn.classList.remove("is-tapped");
+      void btn.offsetWidth;
+      btn.classList.add("is-tapped");
+      setTimeout(() => btn.classList.remove("is-tapped"), 520);
+      if (def.taps && def.taps.length) {
+        bubble.textContent = def.taps[tapCount % def.taps.length];
+        tapCount += 1;
+      }
+      if (typeof onBattleTap === "function") onBattleTap();
     });
 
-    battleFxEl = document.createElement("div");
-    battleFxEl.className = "cameo-battle-fx";
-    battleFxEl.setAttribute("aria-hidden", "true");
-    battleFxEl.innerHTML =
-      '<span class="ghost-pew-bolt"></span><span class="kano-laser-beam"></span><span class="cameo-clash-tag">¡FATALITY! 🔴</span>';
-    clashTagEl = battleFxEl.querySelector(".cameo-clash-tag");
-    cameosLayer.appendChild(battleFxEl);
+    return btn;
   }
 
-  function applyCameoScene(sceneId) {
-    if (sceneId === activeCameoScene) return;
-    activeCameoScene = sceneId;
-
-    const sceneMap = {
-      none: [],
-      intro: [{ key: "leon", quote: "¡Hola Agus! Leon reportándose 🌿" }],
-      itt: [{ key: "itt", quote: "¡El mejor equipo co-op del mundo! 🙌" }],
-      unravel: [{ key: "unravel", quote: "¡Conectados por un mismo hilo! ♥" }],
-      deadspace: [
-        { key: "leon", quote: "¿Necesitás una hierba, Isaac? 🌿" },
-        { key: "deadspace", quote: "¡Gracias Leon, todo bajo control! 🔦" }
-      ],
-      colossus: [{ key: "colossus", quote: "11 a 5... ¡pero qué equipazo! ⚔️" }],
-      battle: [
-        { key: "ghost", quote: "¡1v1 ahora, Kano! 🎯" },
-        { key: "kano", quote: "¡Fatality sin piedad! 🔴" }
-      ]
-    };
-
-    const activeList = sceneMap[sceneId] || [];
-    const activeSet = new Map(activeList.map((item) => [item.key, item.quote]));
-
-    Object.entries(cameoNodes).forEach(([key, node]) => {
-      const show = activeSet.has(key);
-      node.el.classList.toggle("is-peeking", show);
-      if (show) {
-        node.bubble.textContent = activeSet.get(key) || node.defaultQuote;
-      }
-    });
-
-    if (battleFxEl) {
-      const isBattle = sceneId === "battle";
-      battleFxEl.classList.toggle("is-active", isBattle);
-      if (isBattle) {
-        setTimeout(triggerBattleClash, 480);
-      }
+  function mountLetterCameos() {
+    // 1) Leon S. Kennedy saludando arriba a la izquierda de la carta romántica!
+    const letterCard = document.querySelector("#view-yes .romantic-letter-card");
+    if (letterCard && !letterCard.querySelector(".card-cameo-leon")) {
+      const leonEl = createCardCameo("leon", "card-cameo-leon");
+      if (leonEl) letterCard.appendChild(leonEl);
     }
+
+    // 2) Cada juego lleva su(s) personaje(s) Pixar montados directamente sobre su portada!
+    const blocks = Array.from(document.querySelectorAll("#view-yes .letter-game-block"));
+    blocks.forEach((block) => {
+      if (block.querySelector(".card-cameo")) return;
+      const badge = block.querySelector(".letter-game-badge");
+      const name = (badge ? badge.textContent : "").toLowerCase();
+
+      if (name.includes("takes two")) {
+        const el = createCardCameo("itt", "card-cameo-left");
+        if (el) block.appendChild(el);
+      } else if (name.includes("unravel")) {
+        const el = createCardCameo("unravel", "card-cameo-left");
+        if (el) block.appendChild(el);
+      } else if (name.includes("dead space")) {
+        const el = createCardCameo("deadspace", "card-cameo-left");
+        if (el) block.appendChild(el);
+      } else if (name.includes("colossus")) {
+        const el = createCardCameo("colossus", "card-cameo-left");
+        if (el) block.appendChild(el);
+      } else if (name.includes("call of duty") || name.includes("mortal kombat")) {
+        // Duelo directo entre Ghost (sobre Call of Duty) y Kano (sobre Mortal Kombat)!
+        const battleBar = document.createElement("div");
+        battleBar.className = "card-battle-fx";
+        battleBar.setAttribute("aria-hidden", "true");
+        battleBar.innerHTML =
+          '<span class="card-ghost-bolt"></span><span class="card-kano-laser"></span><span class="card-clash-tag">¡FATALITY! 🔴</span>';
+        const tagEl = battleBar.querySelector(".card-clash-tag");
+
+        const triggerClash = () => {
+          if (!tagEl) return;
+          tagEl.textContent = clashWords[clashWordIdx % clashWords.length];
+          clashWordIdx += 1;
+          battleBar.classList.remove("is-clash");
+          void battleBar.offsetWidth;
+          battleBar.classList.add("is-clash");
+        };
+
+        const ghostEl = createCardCameo("ghost", "card-cameo-ghost", triggerClash);
+        const kanoEl = createCardCameo("kano", "card-cameo-kano", triggerClash);
+        block.appendChild(battleBar);
+        if (ghostEl) block.appendChild(ghostEl);
+        if (kanoEl) block.appendChild(kanoEl);
+      }
+    });
   }
 
   function syncLetterCameos() {
-    if (!cameosLayer || !viewYes || !viewYes.classList.contains("view-active")) {
-      applyCameoScene("none");
-      return;
-    }
-
-    const blocks = Array.from(document.querySelectorAll("#view-yes .letter-game-block"));
-    if (!blocks.length) {
-      applyCameoScene("intro");
-      return;
-    }
-
-    const focusY = window.innerHeight * 0.44;
-    let chosenScene = "intro";
-
-    // Detectar qué juego está cruzando la zona de lectura
-    for (let i = 0; i < blocks.length; i++) {
-      const r = blocks[i].getBoundingClientRect();
-      if (r.top <= focusY + 90) {
-        if (i === 0) chosenScene = "itt";
-        else if (i === 1) chosenScene = "unravel";
-        else if (i === 2) chosenScene = "deadspace";
-        else if (i === 3) chosenScene = "colossus";
-        else chosenScene = "battle";
-      }
-    }
-
-    // Si estamos cerca del tope superior, Leon da la bienvenida!
-    if (window.scrollY < 160) {
-      chosenScene = "intro";
-    }
-
-    applyCameoScene(chosenScene);
+    mountLetterCameos();
   }
 
-  initLetterCameos();
-  let cameoScrollRaf = false;
-  window.addEventListener(
-    "scroll",
-    () => {
-      if (cameoScrollRaf || !viewYes || !viewYes.classList.contains("view-active")) return;
-      cameoScrollRaf = true;
-      requestAnimationFrame(() => {
-        cameoScrollRaf = false;
-        syncLetterCameos();
-      });
-    },
-    { passive: true }
-  );
+  mountLetterCameos();
 
   // =========================================================
   // 8. CONFETI ROJO MINIMALISTA (CANVAS)

@@ -2547,12 +2547,15 @@ body {
 
 /* Carta romántica */
 .romantic-letter-card {
+  position: relative;
   background: #ffffff;
   border: 2px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 10px;
   box-shadow: var(--shadow-card);
+  margin-top: 52px;
   margin-bottom: 42px;
+  overflow: visible;
 }
 
 .romantic-letter-inner {
@@ -2607,7 +2610,7 @@ body {
 /* Bloques de videojuegos integrados en la carta (diseño editorial limpio y amplio) */
 .letter-game-block {
   position: relative;
-  margin: 78px 0 32px;
+  margin: 108px 0 36px;
   padding: 20px 16px 20px;
   background: #ffffff;
   border: 2px solid var(--red-border);
@@ -2616,6 +2619,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  overflow: visible;
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
@@ -3378,10 +3382,13 @@ body {
   }
 
   .save-room-stage,
-  .ps5-music-console,
+  .ps5-music-console {
+    contain: layout style;
+  }
+
   .letter-game-block,
   .romantic-letter-card {
-    contain: layout style;
+    contain: style;
   }
 
   .ps5-hero-svg {
@@ -3390,220 +3397,181 @@ body {
 }
 
 /* =========================================================
-   CAMEOS PIXAR 3D EN LAS ORILLAS DE LA CARTA + DUELO KANO VS GHOST
+   CAMEOS PIXAR 3D MONTADOS SOBRE SUS PORTADAS + DUELO GHOST VS KANO
    ========================================================= */
-.letter-cameos-layer {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 62;
-  overflow: hidden;
-}
-
-.cameo-actor {
-  position: fixed;
-  bottom: 16vh;
-  width: clamp(102px, 11vw, 146px);
-  pointer-events: auto;
-  cursor: pointer;
+.card-cameo {
+  position: absolute;
+  bottom: calc(100% - 12px);
+  z-index: 12;
+  width: 96px;
   border: none;
   background: transparent;
   padding: 0;
   margin: 0;
+  cursor: pointer;
   outline: none;
-  opacity: 0;
-  will-change: transform, opacity;
-  transition:
-    transform 0.58s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.36s ease;
   -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s ease;
 }
 
-.cameo-actor-duo {
-  width: clamp(128px, 13.5vw, 178px);
+.card-cameo-duo {
+  width: 132px;
 }
 
-.cameo-left {
-  left: 10px;
-  transform: translate3d(-135%, 0, 0) rotate(-6deg);
+/* Leon saludando arriba a la izquierda de la carta */
+.card-cameo-leon {
+  left: 18px;
+  bottom: calc(100% - 14px);
+  width: 98px;
 }
 
-.cameo-right {
-  right: 10px;
-  transform: translate3d(135%, 0, 0) rotate(6deg);
+/* Personaje de cada juego en la esquina superior izquierda (Agus se sienta en la derecha!) */
+.card-cameo-left {
+  left: 16px;
 }
 
-.cameo-actor.is-peeking.cameo-left {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) rotate(0deg);
+/* Duelo Call of Duty (Ghost izq) vs Mortal Kombat (Kano centro-der), dejando a Agus en la esquina der */
+.card-cameo-ghost {
+  left: 8%;
+  width: 92px;
 }
 
-.cameo-actor.is-peeking.cameo-right {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) rotate(0deg);
+.card-cameo-kano {
+  left: 52%;
+  width: 92px;
 }
 
-.cameo-img-wrap {
+.card-cameo-img-wrap {
   display: block;
   width: 100%;
   transform-origin: center bottom;
-}
-
-.cameo-actor.is-peeking .cameo-img-wrap {
   animation: cameoIdleWave 2.8s ease-in-out infinite;
 }
 
-.cameo-actor.is-battle-left.is-peeking .cameo-img-wrap {
+.card-cameo.is-battle-left .card-cameo-img-wrap {
   animation: cameoBattleLeft 1.9s ease-in-out infinite;
 }
 
-.cameo-actor.is-battle-right.is-peeking .cameo-img-wrap {
+.card-cameo.is-battle-right .card-cameo-img-wrap {
   animation: cameoBattleRight 1.9s ease-in-out infinite;
 }
 
-.cameo-actor.is-tapped .cameo-img-wrap {
+.card-cameo.is-tapped .card-cameo-img-wrap {
   animation: cameoHappyHop 0.48s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
-.cameo-actor img {
+.card-cameo img {
   width: 100%;
   height: auto;
   display: block;
   user-select: none;
-  filter: drop-shadow(0 10px 14px rgba(29, 25, 26, 0.22));
+  filter: drop-shadow(0 8px 10px rgba(29, 25, 26, 0.22));
 }
 
-.cameo-bubble {
+.card-cameo-bubble {
   position: absolute;
-  bottom: calc(100% + 4px);
-  max-width: min(56vw, 192px);
+  bottom: calc(100% + 2px);
+  left: 0;
+  max-width: min(56vw, 200px);
   width: max-content;
-  padding: 6px 10px;
-  border-radius: 10px;
+  padding: 5px 9px;
+  border-radius: 9px;
   background: #ffffff;
   border: 2px solid var(--red);
-  box-shadow: 3px 3px 0 rgba(200, 30, 43, 0.2), 0 6px 16px rgba(29, 25, 26, 0.12);
+  box-shadow: 3px 3px 0 rgba(200, 30, 43, 0.18), 0 4px 12px rgba(29, 25, 26, 0.1);
   font-family: var(--font-pixel);
-  font-size: 0.52rem;
+  font-size: 0.48rem;
   font-weight: 700;
-  line-height: 1.38;
+  line-height: 1.35;
   color: var(--ink);
   text-align: center;
   white-space: normal;
   pointer-events: none;
-  opacity: 0;
-  transform: translateY(6px) scale(0.92);
-  transition: opacity 0.25s ease, transform 0.25s ease;
 }
 
-.cameo-left .cameo-bubble {
-  left: 4px;
+.card-cameo-kano .card-cameo-bubble {
+  left: 50%;
+  transform: translateX(-50%);
 }
 
-.cameo-right .cameo-bubble {
-  right: 4px;
-}
-
-.cameo-actor.is-peeking .cameo-bubble {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
-
-.cameo-name-tag {
-  display: inline-block;
-  margin-top: 2px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(29, 25, 26, 0.84);
-  color: #ffffff;
-  font-family: var(--font-pixel);
-  font-size: 0.44rem;
-  letter-spacing: 0.08em;
-}
-
-/* Rayo láser rojo juguetón de Kano + proyectil azul de Ghost en la escena de duelo */
-.cameo-battle-fx {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(16vh + 58px);
-  height: 32px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  z-index: 61;
-}
-
-.cameo-battle-fx.is-active {
-  opacity: 1;
-}
-
-.kano-laser-beam {
+/* Rayo láser rojo de Kano y tiro azul de Ghost directamente entre las dos portadas */
+.card-battle-fx {
   position: absolute;
-  right: 112px;
-  top: 12px;
-  width: min(32vw, 240px);
+  top: -54px;
+  left: 20%;
+  right: 40%;
+  height: 28px;
+  pointer-events: none;
+  z-index: 14;
+}
+
+.card-kano-laser {
+  position: absolute;
+  right: 0;
+  top: 10px;
+  width: 78%;
   height: 4px;
   border-radius: 999px;
   background: linear-gradient(90deg, rgba(255, 42, 62, 0) 0%, #ff2a3e 55%, #ffffff 100%);
-  box-shadow: 0 0 12px rgba(255, 32, 52, 0.85);
+  box-shadow: 0 0 10px rgba(255, 32, 52, 0.85);
   transform-origin: right center;
   animation: kanoLaserPulse 1.9s ease-in-out infinite;
 }
 
-.ghost-pew-bolt {
+.card-ghost-bolt {
   position: absolute;
-  left: 112px;
-  top: 14px;
-  width: 34px;
-  height: 5px;
+  left: 0;
+  top: 13px;
+  width: 28px;
+  height: 4px;
   border-radius: 999px;
   background: linear-gradient(90deg, rgba(59, 130, 246, 0) 0%, #3b82f6 60%, #e0f2fe 100%);
-  box-shadow: 0 0 10px rgba(59, 130, 246, 0.85);
-  animation: ghostPewShoot 1.9s ease-in-out infinite;
+  box-shadow: 0 0 8px rgba(59, 130, 246, 0.85);
+  animation: ghostBoltMid 1.9s ease-in-out infinite;
 }
 
-.cameo-clash-tag {
+.card-clash-tag {
   position: absolute;
   left: 50%;
-  top: -6px;
+  top: -12px;
   transform: translateX(-50%) scale(0.75);
-  padding: 3px 9px;
+  padding: 3px 8px;
   border-radius: 6px;
   background: var(--red);
   color: #ffffff;
   border: 2px solid #ffffff;
   font-family: var(--font-pixel);
-  font-size: 0.56rem;
+  font-size: 0.5rem;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgba(200, 30, 43, 0.35);
+  white-space: nowrap;
+  box-shadow: 0 4px 10px rgba(200, 30, 43, 0.35);
   opacity: 0;
 }
 
-.cameo-battle-fx.is-clash .cameo-clash-tag {
+.card-battle-fx.is-clash .card-clash-tag {
   animation: clashPop 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes cameoIdleWave {
   0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-5px) rotate(2.4deg); }
+  50% { transform: translateY(-4px) rotate(2deg); }
 }
 
 @keyframes cameoBattleLeft {
   0%, 100% { transform: translateX(0) rotate(0deg); }
-  35% { transform: translateX(8px) rotate(4deg); }
-  65% { transform: translateX(-4px) rotate(-3deg); }
+  35% { transform: translateX(6px) rotate(3.5deg); }
+  65% { transform: translateX(-3px) rotate(-2.5deg); }
 }
 
 @keyframes cameoBattleRight {
   0%, 100% { transform: translateX(0) rotate(0deg); }
-  35% { transform: translateX(-8px) rotate(-4deg); }
-  65% { transform: translateX(4px) rotate(3deg); }
+  35% { transform: translateX(-6px) rotate(-3.5deg); }
+  65% { transform: translateX(3px) rotate(2.5deg); }
 }
 
 @keyframes cameoHappyHop {
   0% { transform: translateY(0) scale(1); }
-  40% { transform: translateY(-16px) scale(1.08); }
+  40% { transform: translateY(-14px) scale(1.08); }
   100% { transform: translateY(0) scale(1); }
 }
 
@@ -3613,56 +3581,64 @@ body {
   64% { opacity: 0; transform: scaleX(0.3); }
 }
 
-@keyframes ghostPewShoot {
+@keyframes ghostBoltMid {
   0%, 100% { opacity: 0; transform: translateX(0); }
-  12% { opacity: 1; transform: translateX(10px); }
-  34% { opacity: 0; transform: translateX(min(28vw, 220px)); }
+  14% { opacity: 1; transform: translateX(8px); }
+  36% { opacity: 0; transform: translateX(130px); }
 }
 
 @keyframes clashPop {
   0% { opacity: 0; transform: translateX(-50%) scale(0.5) rotate(-8deg); }
   30% { opacity: 1; transform: translateX(-50%) scale(1.12) rotate(4deg); }
-  100% { opacity: 0; transform: translateX(-50%) translateY(-18px) scale(0.95) rotate(-2deg); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-16px) scale(0.95) rotate(-2deg); }
 }
 
-@media (max-width: 960px) {
-  .cameo-actor {
-    bottom: 72px;
-    width: 78px;
+@media (max-width: 640px) {
+  .letter-game-block {
+    margin: 94px 0 30px;
   }
 
-  .cameo-actor-duo {
-    width: 98px;
+  .card-cameo {
+    width: 74px;
+    bottom: calc(100% - 10px);
   }
 
-  .cameo-left {
-    left: 4px;
+  .card-cameo-duo {
+    width: 102px;
   }
 
-  .cameo-right {
-    right: 4px;
+  .card-cameo-leon {
+    left: 10px;
+    width: 76px;
   }
 
-  .cameo-actor img {
+  .card-cameo-left {
+    left: 10px;
+  }
+
+  .card-cameo-ghost {
+    left: 4%;
+    width: 70px;
+  }
+
+  .card-cameo-kano {
+    left: 44%;
+    width: 70px;
+  }
+
+  .card-cameo img {
     filter: none;
   }
 
-  .cameo-bubble {
-    font-size: 0.46rem;
-    padding: 4px 7px;
-    max-width: 146px;
+  .card-cameo-bubble {
+    font-size: 0.42rem;
+    padding: 4px 6px;
+    max-width: 132px;
   }
 
-  .cameo-battle-fx {
-    bottom: 102px;
-  }
-
-  .kano-laser-beam {
-    right: 76px;
-    width: 28vw;
-  }
-
-  .ghost-pew-bolt {
-    left: 76px;
+  .card-battle-fx {
+    top: -44px;
+    left: 20%;
+    right: 44%;
   }
 }
