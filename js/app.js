@@ -415,22 +415,24 @@
     ambientCanvas.height = window.innerHeight * dpr;
     if (ambientCtx) ambientCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const count = mobileNow ? 10 : 24;
-    const kinds = ["tri", "cir", "cross", "sq", "heart"];
+    // En la carta final necesitamos abundantes △ ○ × □ de PlayStation!
+    const count = mobileNow ? 26 : 56;
+    const kinds = ["tri", "cir", "cross", "sq", "tri", "cir", "cross", "sq", "heart"];
     ambientShapes = Array.from({ length: count }, (_, idx) => {
-      const depth = 0.45 + Math.random() * 0.85;
+      const depth = 0.45 + Math.random() * 0.9;
       return {
         x: Math.random() * window.innerWidth,
         y: Math.random() * window.innerHeight,
-        vy: -(12 + Math.random() * 18) * depth,
-        vx: (Math.random() - 0.5) * 8,
-        size: (8 + Math.random() * 8) * depth,
+        vy: -(11 + Math.random() * 19) * depth,
+        vx: (Math.random() - 0.5) * 9,
+        size: (9 + Math.random() * 11) * depth,
         angle: Math.random() * Math.PI * 2,
         spin: (Math.random() - 0.5) * 0.45,
         depth,
         kind: kinds[idx % kinds.length],
         isRed: idx % 3 === 0 || kinds[idx % kinds.length] === "heart",
-        alpha: 0.08 + depth * 0.09
+        alpha: 0.09 + depth * 0.1,
+        extraForYes: idx >= (mobileNow ? 11 : 24)
       };
     });
   }
@@ -540,12 +542,14 @@
         if (sh.x < -30) sh.x = w + 26;
         if (sh.x > w + 30) sh.x = -26;
 
-        // En la carta final mostramos solo △ ○ × □ en sus 4 colores icónicos de PlayStation!
+        // En la carta final mostramos abundantes △ ○ × □ en sus 4 colores icónicos de PlayStation;
+        // en las demás pantallas mantenemos menos partículas para máxima fluidez!
+        if (!inYes && sh.extraForYes) continue;
         if (inYes && sh.kind === "heart") continue;
 
         ambientCtx.save();
         ambientCtx.globalAlpha = inYes
-          ? Math.min(0.32, sh.alpha * 1.95)
+          ? Math.min(0.42, sh.alpha * 2.25)
           : (inIntro ? sh.alpha : sh.alpha * 0.5);
         ambientCtx.translate(sh.x - pxShift * sh.depth, sh.y - pyShift * sh.depth);
         ambientCtx.rotate(sh.angle);
