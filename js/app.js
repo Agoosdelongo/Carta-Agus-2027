@@ -1364,6 +1364,9 @@
 
     showView(viewYes);
     launchRedConfetti();
+    if (typeof showPs5Trophy === "function") {
+      setTimeout(() => showPs5Trophy(0), 650);
+    }
   }
 
   function runTypewriterSaveSequence() {
@@ -1453,7 +1456,12 @@
 
   if (btnYes) btnYes.addEventListener("click", runTypewriterSaveSequence);
   if (btnBackSongs) btnBackSongs.addEventListener("click", () => showView(viewSongs));
-  if (btnMoreConfetti) btnMoreConfetti.addEventListener("click", launchRedConfetti);
+  if (btnMoreConfetti) {
+    btnMoreConfetti.addEventListener("click", () => {
+      launchRedConfetti();
+      if (typeof showNextPs5Trophy === "function") showNextPs5Trophy();
+    });
+  }
 
   // =========================================================
   // 7. GALERÍA DE FOTOS + LIGHTBOX
@@ -1838,5 +1846,425 @@
       ctx.clearRect(0, 0, w, h);
       confettiRaf = null;
     }
+  }
+
+  // =========================================================
+  // 9. ZONA BONUS GAMER 2027 (TROFEOS PS5, CHIKORITA VS GYARADOS,
+  //    VALES CO-OP, MAGIKARP -> GYARADOS, ¡IMPACTO! Y CERTIFICADO)
+  // =========================================================
+  const trophyToast = document.getElementById("ps5-trophy-toast");
+  const trophyIconEl = document.getElementById("ps5-trophy-icon");
+  const trophyKickerEl = document.getElementById("ps5-trophy-kicker");
+  const trophyTitleEl = document.getElementById("ps5-trophy-title");
+  const trophyRarityEl = document.getElementById("ps5-trophy-rarity");
+
+  const FUNNY_TROPHIES = [
+    {
+      icon: "🏆",
+      kicker: "TROFEO PLATINO DESBLOQUEADO",
+      title: "Oficialmente sin espacio personal (2027)",
+      rarity: "Rareza: 0,01% · Único en el mundo"
+    },
+    {
+      icon: "🥇",
+      kicker: "TROFEO ORO DESBLOQUEADO",
+      title: "Gyarados domesticado por Chikorita",
+      rarity: "Rareza: 0,1% · Captura crítica"
+    },
+    {
+      icon: "🥈",
+      kicker: "TROFEO PLATA DESBLOQUEADO",
+      title: "Intentó apretar NO y fracasó",
+      rarity: "Rareza: 100% · Era obvio jajaja"
+    },
+    {
+      icon: "🥉",
+      kicker: "TROFEO BRONCE DESBLOQUEADO",
+      title: "11 a 5 en Colossus y todavía se agranda",
+      rarity: "Rareza: 5,11% · Equipo imbatible"
+    },
+    {
+      icon: "🥇",
+      kicker: "TROFEO ORO DESBLOQUEADO",
+      title: "Sobreviviente de fatalities sin piedad",
+      rarity: "Rareza: 1,2% · Kano aprueba"
+    },
+    {
+      icon: "🏆",
+      kicker: "TROFEO PLATINO DESBLOQUEADO",
+      title: "Jugador 1 del corazón de Chikorita",
+      rarity: "Rareza: 0,001% · Para siempre ♥"
+    }
+  ];
+
+  let trophyIdx = 0;
+  let trophyHideTimer = null;
+
+  function playPs5TrophyBling() {
+    const c = getSfxContext();
+    if (!c) return;
+    try {
+      const now = c.currentTime;
+      const notes = [880, 1174.66, 1760];
+      notes.forEach((freq, i) => {
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.type = i === 2 ? "sine" : "triangle";
+        osc.frequency.setValueAtTime(freq, now + i * 0.085);
+        g.gain.setValueAtTime(0.0001, now + i * 0.085);
+        g.gain.linearRampToValueAtTime(0.14, now + i * 0.085 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.085 + 0.55);
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(now + i * 0.085);
+        osc.stop(now + i * 0.085 + 0.58);
+      });
+    } catch (_) {}
+  }
+
+  function playImpactoBoomSound() {
+    const c = getSfxContext();
+    if (!c) return;
+    try {
+      const now = c.currentTime;
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(32, now + 0.32);
+      g.gain.setValueAtTime(0.26, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + 0.38);
+    } catch (_) {}
+  }
+
+  function showPs5Trophy(index) {
+    if (!trophyToast) return;
+    const t = FUNNY_TROPHIES[index % FUNNY_TROPHIES.length];
+    if (trophyIconEl) trophyIconEl.textContent = t.icon;
+    if (trophyKickerEl) trophyKickerEl.textContent = t.kicker;
+    if (trophyTitleEl) trophyTitleEl.textContent = t.title;
+    if (trophyRarityEl) trophyRarityEl.textContent = t.rarity;
+
+    playPs5TrophyBling();
+    trophyToast.classList.add("is-visible");
+    trophyToast.setAttribute("aria-hidden", "false");
+
+    if (trophyHideTimer) clearTimeout(trophyHideTimer);
+    trophyHideTimer = setTimeout(() => {
+      trophyToast.classList.remove("is-visible");
+      trophyToast.setAttribute("aria-hidden", "true");
+    }, 4400);
+  }
+
+  function showNextPs5Trophy() {
+    trophyIdx = (trophyIdx + 1) % FUNNY_TROPHIES.length;
+    showPs5Trophy(trophyIdx);
+  }
+
+  // --- MINI BATALLA POKÉMON: CHIKORITA VS GYARADOS ---
+  const btnPokeAttack = document.getElementById("btn-poke-attack");
+  const btnPokeCatch = document.getElementById("btn-poke-catch");
+  const btnPokeReset = document.getElementById("btn-poke-reset");
+  const chikoImg = document.getElementById("poke-chikorita-img");
+  const gyaraImg = document.getElementById("poke-gyarados-img");
+  const gyaraHp = document.getElementById("gyarados-hp-fill");
+  const battleBall = document.getElementById("battle-pokeball");
+  const catchStars = document.getElementById("poke-catch-stars");
+  const pokeLog = document.getElementById("poke-battle-log");
+  let pokeBusy = false;
+  let pokeCaught = false;
+
+  if (btnPokeAttack) {
+    btnPokeAttack.addEventListener("click", () => {
+      if (pokeBusy || pokeCaught) return;
+      pokeBusy = true;
+      playRePickupSound();
+      if (chikoImg) {
+        chikoImg.classList.remove("is-lunging");
+        void chikoImg.offsetWidth;
+        chikoImg.classList.add("is-lunging");
+      }
+      setTimeout(() => {
+        playImpactoBoomSound();
+        if (gyaraImg) {
+          gyaraImg.classList.remove("is-hit");
+          void gyaraImg.offsetWidth;
+          gyaraImg.classList.add("is-hit");
+        }
+        if (gyaraHp) {
+          gyaraHp.style.width = "10%";
+          gyaraHp.classList.add("is-low");
+        }
+        if (pokeLog) {
+          pokeLog.textContent =
+            "¡CHIKORITA usó MIMOS SIN ESPACIO PERSONAL! ¡Golpe crítico! Gyarados bajó la guardia ♥";
+        }
+        pokeBusy = false;
+      }, 260);
+    });
+  }
+
+  if (btnPokeCatch) {
+    btnPokeCatch.addEventListener("click", () => {
+      if (pokeBusy || pokeCaught) return;
+      pokeBusy = true;
+      playRePickupSound();
+      if (pokeLog) pokeLog.textContent = "¡Chikorita lanzó una Pokébola 2027!";
+      if (battleBall) {
+        battleBall.classList.remove("is-thrown", "is-shaking", "is-locked");
+        void battleBall.offsetWidth;
+        battleBall.classList.add("is-thrown");
+      }
+      setTimeout(() => {
+        if (gyaraImg) gyaraImg.classList.add("is-captured");
+        if (gyaraHp) {
+          gyaraHp.style.width = "5%";
+          gyaraHp.classList.add("is-low");
+        }
+        if (battleBall) {
+          battleBall.classList.remove("is-thrown");
+          battleBall.classList.add("is-shaking");
+        }
+        if (pokeLog) pokeLog.textContent = "1… 2… 3…";
+      }, 520);
+
+      setTimeout(() => {
+        pokeCaught = true;
+        pokeBusy = false;
+        if (battleBall) {
+          battleBall.classList.remove("is-shaking");
+          battleBall.classList.add("is-locked");
+        }
+        if (catchStars) catchStars.classList.add("is-visible");
+        if (pokeLog) {
+          pokeLog.textContent =
+            "¡GYARADOS (AGUS) HA SIDO ATRAPADO PARA EL 2027! (0% chance de escape ♥)";
+        }
+        if (btnPokeReset) btnPokeReset.hidden = false;
+        showPs5Trophy(1); // "Gyarados domesticado por Chikorita"
+      }, 1950);
+    });
+  }
+
+  if (btnPokeReset) {
+    btnPokeReset.addEventListener("click", () => {
+      pokeCaught = false;
+      pokeBusy = false;
+      if (gyaraImg) gyaraImg.classList.remove("is-captured", "is-hit");
+      if (gyaraHp) {
+        gyaraHp.style.width = "100%";
+        gyaraHp.classList.remove("is-low");
+      }
+      if (battleBall) battleBall.classList.remove("is-thrown", "is-shaking", "is-locked");
+      if (catchStars) catchStars.classList.remove("is-visible");
+      if (pokeLog) pokeLog.textContent = "¡Un GYARADOS salvaje (Agus) apareció haciéndose el rudo!";
+      btnPokeReset.hidden = true;
+    });
+  }
+
+  // --- INVENTARIO DE VALES CO-OP 2027 ---
+  document.querySelectorAll("#vouchers-grid .voucher-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      const wasUnlocked = card.classList.contains("is-unlocked");
+      card.classList.toggle("is-unlocked");
+      if (!wasUnlocked) {
+        playRePickupSound();
+      }
+    });
+  });
+
+  // --- HUEVOS DE PASCUA: MAGIKARP -> GYARADOS + ¡IMPACTO! + OTRO TROFEO ---
+  const eggStage = document.getElementById("easter-egg-stage");
+  const eggMagikarpView = document.getElementById("egg-view-magikarp");
+  const eggMagikarpImg = document.getElementById("egg-magikarp-img");
+  const eggMagikarpCap = document.getElementById("egg-magikarp-caption");
+  const eggEvoHeart = document.getElementById("egg-evo-heart");
+  const eggImpactoView = document.getElementById("egg-view-impacto");
+
+  const btnEggMagikarp = document.getElementById("btn-egg-magikarp");
+  const btnEggImpacto = document.getElementById("btn-egg-impacto");
+  const btnEggTrophy = document.getElementById("btn-egg-trophy");
+  const btnDownloadCert = document.getElementById("btn-download-cert");
+
+  let magikarpTaps = 0;
+
+  if (btnEggMagikarp && eggStage) {
+    btnEggMagikarp.addEventListener("click", () => {
+      eggStage.hidden = false;
+      if (eggImpactoView) eggImpactoView.hidden = true;
+      if (eggMagikarpView) eggMagikarpView.hidden = false;
+
+      magikarpTaps = (magikarpTaps % 3) + 1;
+      if (magikarpTaps < 3) {
+        playRePickupSound();
+        if (eggEvoHeart) eggEvoHeart.hidden = true;
+        if (eggMagikarpImg) {
+          eggMagikarpImg.src = "assets/pokemon/magikarp.png";
+          eggMagikarpImg.classList.remove("is-splashing", "is-evolving");
+          void eggMagikarpImg.offsetWidth;
+          eggMagikarpImg.classList.add("is-splashing");
+        }
+        if (eggMagikarpCap) {
+          eggMagikarpCap.textContent =
+            magikarpTaps === 1
+              ? "¡Magikarp usó Salpicadura! …No pasó nada. (Tocá 2 veces más)"
+              : "¡Sigue salpicando con ganas… algo está por pasar! (1 toque más)";
+        }
+      } else {
+        playPs5TrophyBling();
+        if (eggMagikarpImg) {
+          eggMagikarpImg.classList.remove("is-splashing", "is-evolving");
+          void eggMagikarpImg.offsetWidth;
+          eggMagikarpImg.classList.add("is-evolving");
+          eggMagikarpImg.src = "assets/pokemon/gyarados.png";
+        }
+        if (eggEvoHeart) eggEvoHeart.hidden = false;
+        if (eggMagikarpCap) {
+          eggMagikarpCap.textContent = "¡EVOLUCIONÓ A GYARADOS ♥! Listo para arrasar este 2027 juntos.";
+        }
+      }
+    });
+  }
+
+  if (btnEggImpacto && eggStage) {
+    btnEggImpacto.addEventListener("click", () => {
+      eggStage.hidden = false;
+      if (eggMagikarpView) eggMagikarpView.hidden = true;
+      if (eggImpactoView) {
+        eggImpactoView.hidden = false;
+        eggImpactoView.classList.remove("is-booming");
+        void eggImpactoView.offsetWidth;
+        eggImpactoView.classList.add("is-booming");
+      }
+      playImpactoBoomSound();
+    });
+  }
+
+  if (btnEggTrophy) {
+    btnEggTrophy.addEventListener("click", showNextPs5Trophy);
+  }
+
+  // --- DESCARGAR CERTIFICADO SELLADO 2027 (PNG EN ALTA CALIDAD) ---
+  function downloadContractCertificate() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1350;
+    const c = canvas.getContext("2d");
+    if (!c) return;
+
+    // Fondo papel crema limpio
+    c.fillStyle = "#FAF8F6";
+    c.fillRect(0, 0, 1080, 1350);
+
+    // Marco exterior e interior minimalista rojo carmesí
+    c.fillStyle = "#FFFFFF";
+    c.fillRect(64, 64, 952, 1222);
+    c.strokeStyle = "#C81E2B";
+    c.lineWidth = 6;
+    c.strokeRect(64, 64, 952, 1222);
+    c.strokeStyle = "rgba(200, 30, 43, 0.28)";
+    c.lineWidth = 2;
+    c.strokeRect(86, 86, 908, 1178);
+
+    // Franja superior roja
+    c.fillStyle = "#C81E2B";
+    c.fillRect(64, 64, 952, 18);
+
+    // Encabezado
+    c.textAlign = "center";
+    c.fillStyle = "#C81E2B";
+    c.font = "700 26px monospace";
+    c.fillText("CERTIFICADO OFICIAL · CO-OP 2027", 540, 185);
+
+    c.fillStyle = "#1D191A";
+    c.font = "700 54px monospace";
+    c.fillText("RENOVACIÓN DE CONTRATO", 540, 275);
+
+    c.fillStyle = "#C81E2B";
+    c.fillRect(450, 310, 180, 6);
+
+    c.fillStyle = "#3A3134";
+    c.font = "400 34px Georgia, serif";
+    c.fillText("Oficialmente renovado un año más", 540, 395);
+    c.fillText("sin espacio personal.", 540, 442);
+
+    // Datos del contrato
+    c.fillStyle = "#FAF6F6";
+    c.fillRect(140, 515, 800, 260);
+    c.strokeStyle = "#E6D6D9";
+    c.lineWidth = 2;
+    c.strokeRect(140, 515, 800, 260);
+
+    c.textAlign = "left";
+    c.fillStyle = "#6C6265";
+    c.font = "700 22px monospace";
+    c.fillText("PLAYER 1:", 185, 585);
+    c.fillText("PLAYER 2:", 185, 650);
+    c.fillText("FIRMA CONFIRMADA:", 185, 715);
+
+    c.fillStyle = "#1D191A";
+    c.font = "700 28px monospace";
+    c.fillText("AGUSTÍN (GYARADOS NV.100)", 455, 585);
+    c.fillText("CHIKORITA ♥", 455, 650);
+    c.fillStyle = "#C81E2B";
+    c.font = "700 36px monospace";
+    c.fillText("SÍ · GUARDADO 2027", 455, 718);
+
+    // Sello rojo octogonal estilo Umbrella
+    c.save();
+    c.translate(540, 965);
+    c.rotate(-0.14);
+    c.strokeStyle = "#B5121E";
+    c.lineWidth = 7;
+    c.beginPath();
+    c.arc(0, 0, 128, 0, Math.PI * 2);
+    c.stroke();
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.arc(0, 0, 112, 0, Math.PI * 2);
+    c.stroke();
+
+    for (let i = 0; i < 8; i++) {
+      const a0 = (i * Math.PI) / 4 - Math.PI / 8;
+      const a1 = a0 + Math.PI / 4;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.arc(0, 0, 68, a0, a1);
+      c.closePath();
+      c.fillStyle = i % 2 === 0 ? "#C81E2B" : "#FFFFFF";
+      c.fill();
+      c.strokeStyle = "#9C101B";
+      c.lineWidth = 2;
+      c.stroke();
+    }
+    c.fillStyle = "#B5121E";
+    c.textAlign = "center";
+    c.font = "700 18px monospace";
+    c.fillText("UMBRELLA · 2027", 0, -82);
+    c.fillText("APPROVED ♥ CO-OP", 0, 98);
+    c.restore();
+
+    // Pie
+    c.textAlign = "center";
+    c.fillStyle = "#6C6265";
+    c.font = "700 22px monospace";
+    c.fillText("SEAMOS COMO IT TAKES TWO · SIEMPRE UN EQUIPO", 540, 1185);
+    c.fillStyle = "#C81E2B";
+    c.font = "700 26px monospace";
+    c.fillText("CON TODO MI AMOR, CHIKORITA ♥", 540, 1230);
+
+    const link = document.createElement("a");
+    link.download = "Contrato-Agustin-2027.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+    playPs5TrophyBling();
+  }
+
+  if (btnDownloadCert) {
+    btnDownloadCert.addEventListener("click", downloadContractCertificate);
   }
 })();

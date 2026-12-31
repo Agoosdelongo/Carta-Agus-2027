@@ -3619,3 +3619,641 @@ body {
     right: 46%;
   }
 }
+
+/* =========================================================
+   NOTIFICACIÓN TROFEO PLAYSTATION 5 (SIN TAPAR LA LECTURA)
+   ========================================================= */
+.ps5-trophy-toast {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(92vw, 370px);
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #1f1b1d 0%, #2c2629 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 16px 36px rgba(15, 12, 14, 0.34),
+    0 0 0 2px rgba(200, 30, 43, 0.25);
+  color: #ffffff;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, -24px, 0) scale(0.95);
+  transition: opacity 0.32s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ps5-trophy-toast.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.ps5-trophy-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e7dfe2 55%, #b7a9ae 100%);
+  border: 2px solid #c81e2b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+  box-shadow: 0 0 14px rgba(200, 30, 43, 0.45);
+}
+
+.ps5-trophy-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ps5-trophy-kicker {
+  font-family: var(--font-pixel);
+  font-size: 0.48rem;
+  letter-spacing: 0.1em;
+  color: #ff7e88;
+}
+
+.ps5-trophy-title {
+  font-family: var(--font-pixel);
+  font-size: 0.62rem;
+  line-height: 1.35;
+  color: #ffffff;
+}
+
+.ps5-trophy-rarity {
+  font-family: var(--font-body);
+  font-size: 1.02rem;
+  line-height: 1.1;
+  color: #d4c8cc;
+}
+
+@media (max-width: 640px) {
+  .ps5-trophy-toast {
+    right: 50%;
+    transform: translate3d(50%, -24px, 0) scale(0.95);
+    width: min(92vw, 350px);
+  }
+  .ps5-trophy-toast.is-visible {
+    transform: translate3d(50%, 0, 0) scale(1);
+  }
+}
+
+/* =========================================================
+   ZONA BONUS GAMER 2027 (DEBAJO DE LA CARTA · CERO SUPERPOSICIÓN)
+   ========================================================= */
+.bonus-gamer-zone {
+  margin-top: 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.bonus-section-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.bonus-section-divider span {
+  flex: 1;
+  height: 1.5px;
+  background: var(--red-border);
+}
+
+.bonus-divider-label {
+  font-family: var(--font-pixel);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  color: var(--red);
+  white-space: nowrap;
+}
+
+.bonus-card {
+  background: #ffffff;
+  border: 2px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 20px 18px;
+  box-shadow: 0 12px 28px rgba(29, 25, 26, 0.06);
+}
+
+.bonus-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid #f2e8ea;
+}
+
+.bonus-tag {
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--red);
+  background: var(--red-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.bonus-mini-hint {
+  font-family: var(--font-body);
+  font-size: 1.15rem;
+  color: var(--ink-muted);
+}
+
+/* 1) MINI BATALLA POKÉMON: CHIKORITA VS GYARADOS */
+.poke-arena {
+  position: relative;
+  border-radius: 12px;
+  padding: 16px 14px;
+  background:
+    radial-gradient(ellipse at 74% 34%, rgba(59, 130, 246, 0.12) 0%, transparent 50%),
+    radial-gradient(ellipse at 26% 76%, rgba(34, 197, 94, 0.12) 0%, transparent 48%),
+    linear-gradient(180deg, #f8fafc 0%, #ffffff 55%, #faf6f4 100%);
+  border: 1.5px solid #e7dcde;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.poke-fighter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.poke-hud {
+  flex: 1;
+  max-width: 245px;
+  background: #ffffff;
+  border: 2px solid #1d191a;
+  border-radius: 8px;
+  padding: 8px 10px;
+  box-shadow: 3px 3px 0 rgba(29, 25, 26, 0.12);
+}
+
+.poke-hud-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.poke-name {
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.poke-lvl {
+  font-family: var(--font-pixel);
+  font-size: 0.48rem;
+  color: var(--red);
+}
+
+.poke-hp-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #ede4e6;
+  border: 1px solid #1d191a;
+  overflow: hidden;
+}
+
+.poke-hp-fill {
+  height: 100%;
+  background: #22c55e;
+  border-radius: 999px;
+  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.35s ease;
+}
+
+.poke-hp-fill.is-low {
+  background: #ef4444;
+}
+
+.poke-sprite-box {
+  position: relative;
+  width: 122px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.poke-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  display: block;
+  user-select: none;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.poke-img-chikorita {
+  height: 92px;
+  transform: scaleX(-1);
+}
+
+.poke-img-gyarados {
+  height: 110px;
+}
+
+.poke-img-chikorita.is-lunging {
+  animation: chikoLunge 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.poke-img-gyarados.is-hit {
+  animation: gyaraHit 0.52s ease;
+}
+
+.poke-img-gyarados.is-captured {
+  opacity: 0;
+  transform: scale(0.15) rotate(180deg);
+}
+
+.battle-pokeball {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: translate(-110px, 60px) scale(0.5);
+  pointer-events: none;
+}
+
+.battle-pokeball.is-thrown {
+  opacity: 1;
+  animation: pokeballArc 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.battle-pokeball.is-shaking {
+  opacity: 1;
+  transform: translate(0, 0) scale(1);
+  animation: pokeballWiggle 0.5s ease-in-out 3;
+}
+
+.battle-pokeball.is-locked {
+  opacity: 1;
+  transform: translate(0, 0) scale(1);
+}
+
+.poke-catch-stars {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%) scale(0.6);
+  font-size: 1.05rem;
+  color: var(--red);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.poke-catch-stars.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(-6px) scale(1.1);
+}
+
+@keyframes chikoLunge {
+  0% { transform: scaleX(-1) translate(0, 0); }
+  40% { transform: scaleX(-1) translate(-28px, -12px) scale(1.08); }
+  100% { transform: scaleX(-1) translate(0, 0); }
+}
+
+@keyframes gyaraHit {
+  0%, 100% { transform: translateX(0); filter: none; }
+  20%, 60% { transform: translateX(8px); filter: brightness(1.6); }
+  40%, 80% { transform: translateX(-8px); }
+}
+
+@keyframes pokeballArc {
+  0% { opacity: 0; transform: translate(-120px, 70px) scale(0.55) rotate(-180deg); }
+  55% { opacity: 1; transform: translate(-35px, -34px) scale(1.08) rotate(20deg); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
+}
+
+@keyframes pokeballWiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-18deg); }
+  75% { transform: rotate(18deg); }
+}
+
+.poke-battle-log {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #faf6f6;
+  border: 1.5px solid #e6d8db;
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  line-height: 1.5;
+  color: var(--ink);
+  text-align: center;
+}
+
+.poke-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.poke-btn {
+  padding: 10px 15px;
+  border-radius: 8px;
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.16s ease;
+}
+
+.poke-btn-primary {
+  background: var(--red);
+  color: #ffffff;
+  border: 2px solid var(--red-dark);
+  box-shadow: 3px 3px 0 var(--red-dark);
+}
+
+.poke-btn-outline {
+  background: #ffffff;
+  color: var(--ink);
+  border: 2px solid #1d191a;
+  box-shadow: 3px 3px 0 rgba(29, 25, 26, 0.2);
+}
+
+.poke-btn-ghost {
+  background: var(--red-soft);
+  color: var(--red);
+  border: 1.5px solid var(--red-border);
+}
+
+.poke-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+/* 2) INVENTARIO DE VALES CO-OP 2027 */
+.vouchers-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.voucher-card {
+  position: relative;
+  min-height: 88px;
+  padding: 14px 12px;
+  border-radius: 10px;
+  border: 2px dashed var(--red-border);
+  background: #fffafa;
+  cursor: pointer;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.18s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.voucher-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--red);
+}
+
+.voucher-lock {
+  font-family: var(--font-pixel);
+  font-size: 0.54rem;
+  color: var(--red);
+  line-height: 1.45;
+}
+
+.voucher-content {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.voucher-content strong {
+  font-family: var(--font-pixel);
+  font-size: 0.58rem;
+  color: var(--ink);
+  line-height: 1.38;
+}
+
+.voucher-content small {
+  font-family: var(--font-body);
+  font-size: 1.12rem;
+  color: var(--ink-muted);
+  line-height: 1.15;
+}
+
+.voucher-card.is-unlocked {
+  border-style: solid;
+  border-color: var(--red);
+  background: #ffffff;
+  box-shadow: 4px 4px 0 rgba(200, 30, 43, 0.16);
+}
+
+.voucher-card.is-unlocked .voucher-lock {
+  display: none;
+}
+
+.voucher-card.is-unlocked .voucher-content {
+  display: flex;
+}
+
+/* 3) HUEVOS DE PASCUA (MAGIKARP -> GYARADOS, ¡IMPACTO!, TROFEO, CERTIFICADO) */
+.easter-egg-stage {
+  margin-bottom: 14px;
+  padding: 16px 14px;
+  border-radius: 12px;
+  border: 2px solid #e7dcde;
+  background: #faf7f6;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.egg-view {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.egg-poke-img {
+  height: 112px;
+  width: auto;
+  display: block;
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+.egg-poke-img.is-splashing {
+  animation: magiSplash 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.egg-poke-img.is-evolving {
+  animation: evoFlash 0.65s ease;
+}
+
+.egg-heart-badge {
+  position: absolute;
+  top: 2px;
+  right: calc(50% - 54px);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--red);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  box-shadow: 0 4px 10px rgba(200, 30, 43, 0.35);
+}
+
+.egg-caption {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+/* Escena ¡IMPACTO! Cucaracha estilo manga/anime */
+.egg-view-impacto {
+  padding: 10px 6px;
+}
+
+.impacto-speedlines {
+  position: absolute;
+  inset: -24px;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 45%,
+    rgba(200, 30, 43, 0.14) 0deg 4deg,
+    transparent 4deg 14deg
+  );
+  pointer-events: none;
+}
+
+.impacto-stage-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.egg-view-impacto.is-booming .impacto-stage-inner {
+  animation: impactoShake 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.impacto-word {
+  font-family: var(--font-pixel);
+  font-size: clamp(1.25rem, 5vw, 1.7rem);
+  font-weight: 700;
+  color: var(--red);
+  text-shadow: 3px 3px 0 #1d191a;
+  letter-spacing: 0.08em;
+  transform: rotate(-3deg);
+}
+
+@keyframes magiSplash {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  35% { transform: translateY(-22px) rotate(-14deg); }
+  70% { transform: translateY(-8px) rotate(12deg); }
+}
+
+@keyframes evoFlash {
+  0% { filter: brightness(1); transform: scale(1); }
+  45% { filter: brightness(6) contrast(0.3); transform: scale(1.22); }
+  100% { filter: brightness(1); transform: scale(1); }
+}
+
+@keyframes impactoShake {
+  0% { transform: scale(1.35) rotate(-5deg); }
+  25% { transform: translate(-7px, 4px) scale(0.96) rotate(3deg); }
+  50% { transform: translate(6px, -4px) scale(1.04) rotate(-2deg); }
+  75% { transform: translate(-3px, 2px) scale(1); }
+  100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+}
+
+.bonus-secrets-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.bonus-action-btn {
+  padding: 11px 12px;
+  border-radius: 8px;
+  border: 2px solid #dfd3d6;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--font-pixel);
+  font-size: 0.54rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 rgba(29, 25, 26, 0.08);
+  transition: transform 0.12s ease, border-color 0.16s ease, box-shadow 0.12s ease;
+}
+
+.bonus-action-btn:hover {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.bonus-action-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.bonus-action-red {
+  background: var(--red);
+  border-color: var(--red-dark);
+  color: #ffffff;
+  box-shadow: 3px 3px 0 var(--red-dark);
+}
+
+.bonus-action-red:hover {
+  color: #ffffff;
+  background: #d82331;
+}
+
+@media (max-width: 600px) {
+  .vouchers-grid,
+  .bonus-secrets-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .poke-sprite-box {
+    width: 96px;
+    height: 92px;
+  }
+
+  .poke-img-chikorita {
+    height: 76px;
+  }
+
+  .poke-img-gyarados {
+    height: 90px;
+  }
+}

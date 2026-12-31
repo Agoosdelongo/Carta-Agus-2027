@@ -32,6 +32,16 @@
     </div>
   </div>
 
+  <!-- Notificación oficial estilo PlayStation 5 (Trofeos graciosos con sonido BLING!) -->
+  <div id="ps5-trophy-toast" class="ps5-trophy-toast" role="status" aria-live="polite" aria-hidden="true">
+    <div class="ps5-trophy-icon" id="ps5-trophy-icon" aria-hidden="true">🏆</div>
+    <div class="ps5-trophy-copy">
+      <span class="ps5-trophy-kicker" id="ps5-trophy-kicker">TROFEO PLATINO DESBLOQUEADO</span>
+      <strong class="ps5-trophy-title" id="ps5-trophy-title">Oficialmente sin espacio personal (2027)</strong>
+      <span class="ps5-trophy-rarity" id="ps5-trophy-rarity">Rareza: 0,01% · Único en el mundo</span>
+    </div>
+  </div>
+
   <!-- =========================================================
        VISTA 1: EL MENÚ PRINCIPAL ES EL JOYSTICK PS5 DUALSENSE
        (APRETÁ EL BOTÓN × PARA PASAR AL SIGUIENTE MENÚ)
@@ -729,6 +739,219 @@
           </footer>
         </div>
       </article>
+
+      <!-- =========================================================
+           ZONA BONUS GAMER 2027 (SEPARADA DEBAJO DE LA CARTA · CERO SUPERPOSICIÓN)
+           ========================================================= -->
+      <section class="bonus-gamer-zone" id="bonus-gamer-zone" aria-label="Extras secretos 2027">
+        <div class="bonus-section-divider" aria-hidden="true">
+          <span></span>
+          <strong class="bonus-divider-label">★ EXTRAS SECRETOS · 2027 ★</strong>
+          <span></span>
+        </div>
+
+        <!-- 1. MINI BATALLA POKÉMON: CHIKORITA VS GYARADOS -->
+        <article class="bonus-card poke-battle-card" id="pokemon-battle-card">
+          <div class="bonus-card-head">
+            <span class="bonus-tag">COMBATE CO-OP · POKÉMON</span>
+            <span class="bonus-mini-hint">Chikorita vs Gyarados</span>
+          </div>
+
+          <div class="poke-arena" id="poke-arena">
+            <!-- Rival: Gyarados (Agus) arriba derecha -->
+            <div class="poke-fighter poke-fighter-enemy">
+              <div class="poke-hud">
+                <div class="poke-hud-top">
+                  <span class="poke-name">GYARADOS (AGUS)</span>
+                  <span class="poke-lvl">Nv.100</span>
+                </div>
+                <div class="poke-hp-track">
+                  <div class="poke-hp-fill" id="gyarados-hp-fill" style="width: 100%;"></div>
+                </div>
+              </div>
+              <div class="poke-sprite-box">
+                <img
+                  src="assets/pokemon/gyarados.png"
+                  alt="Gyarados"
+                  id="poke-gyarados-img"
+                  class="poke-img poke-img-gyarados"
+                  loading="lazy"
+                  decoding="async"
+                  draggable="false"
+                />
+                <!-- Pokébola animada de captura -->
+                <div class="battle-pokeball" id="battle-pokeball" aria-hidden="true">
+                  <svg viewBox="0 0 64 64" width="46" height="46">
+                    <circle cx="32" cy="32" r="28" fill="#FFFFFF" stroke="#1D191A" stroke-width="4" />
+                    <path d="M4 32 A28 28 0 0 1 60 32 Z" fill="#C81E2B" stroke="#1D191A" stroke-width="4" />
+                    <line x1="4" y1="32" x2="60" y2="32" stroke="#1D191A" stroke-width="4.5" />
+                    <circle cx="32" cy="32" r="9" fill="#FFFFFF" stroke="#1D191A" stroke-width="4" />
+                    <circle cx="32" cy="32" r="3.5" fill="#C81E2B" />
+                  </svg>
+                </div>
+                <span class="poke-catch-stars" id="poke-catch-stars" aria-hidden="true">✨ ♥ ✨</span>
+              </div>
+            </div>
+
+            <!-- Aliada: Chikorita (vos) abajo izquierda -->
+            <div class="poke-fighter poke-fighter-ally">
+              <div class="poke-sprite-box">
+                <img
+                  src="assets/pokemon/chikorita.png"
+                  alt="Chikorita"
+                  id="poke-chikorita-img"
+                  class="poke-img poke-img-chikorita"
+                  loading="lazy"
+                  decoding="async"
+                  draggable="false"
+                />
+              </div>
+              <div class="poke-hud">
+                <div class="poke-hud-top">
+                  <span class="poke-name">CHIKORITA</span>
+                  <span class="poke-lvl">Nv.99</span>
+                </div>
+                <div class="poke-hp-track">
+                  <div class="poke-hp-fill poke-hp-green" style="width: 100%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="poke-battle-log" id="poke-battle-log" role="status" aria-live="polite">
+            ¡Un GYARADOS salvaje (Agus) apareció haciéndose el rudo!
+          </p>
+
+          <div class="poke-actions">
+            <button type="button" id="btn-poke-attack" class="poke-btn poke-btn-primary">
+              🌿 Mimos sin espacio personal
+            </button>
+            <button type="button" id="btn-poke-catch" class="poke-btn poke-btn-outline">
+              🔴 Lanzar Pokébola 2027
+            </button>
+            <button type="button" id="btn-poke-reset" class="poke-btn poke-btn-ghost" hidden>
+              ↺ Repetir captura
+            </button>
+          </div>
+        </article>
+
+        <!-- 2. INVENTARIO DE VALES CO-OP 2027 -->
+        <article class="bonus-card vouchers-card">
+          <div class="bonus-card-head">
+            <span class="bonus-tag">INVENTARIO · VALES CO-OP 2027</span>
+            <span class="bonus-mini-hint">Tocá cada vale para desbloquear</span>
+          </div>
+
+          <div class="vouchers-grid" id="vouchers-grid">
+            <button type="button" class="voucher-card" data-voucher="0">
+              <span class="voucher-lock">🔒 TOCÁ PARA ABRIR · VALE #01</span>
+              <span class="voucher-content">
+                <strong>🎟️ Noche de peli + comida a elección</strong>
+                <small>Vos elegís todo, sin veto de Chikorita.</small>
+              </span>
+            </button>
+
+            <button type="button" class="voucher-card" data-voucher="1">
+              <span class="voucher-lock">🔒 TOCÁ PARA ABRIR · VALE #02</span>
+              <span class="voucher-content">
+                <strong>🎟️ Revancha en Mortal Kombat / CoD</strong>
+                <small>Prometo no enroscarme… bueno, casi.</small>
+              </span>
+            </button>
+
+            <button type="button" class="voucher-card" data-voucher="2">
+              <span class="voucher-lock">🔒 TOCÁ PARA ABRIR · VALE #03</span>
+              <span class="voucher-content">
+                <strong>🎟️ Mimos y masajes ilimitados</strong>
+                <small>Canjeable cuando estés cansado ♥</small>
+              </span>
+            </button>
+
+            <button type="button" class="voucher-card" data-voucher="3">
+              <span class="voucher-lock">🔒 TOCÁ PARA ABRIR · VALE #04</span>
+              <span class="voucher-content">
+                <strong>🎟️ Compañera de mapa y jefes</strong>
+                <small>Siempre a tu lado para ayudarte en todo ♥</small>
+              </span>
+            </button>
+          </div>
+        </article>
+
+        <!-- 3. HUEVOS DE PASCUA SECRETOS (MAGIKARP -> GYARADOS + ¡IMPACTO! + TROFEO + CERTIFICADO) -->
+        <article class="bonus-card secrets-card">
+          <div class="bonus-card-head">
+            <span class="bonus-tag">BOTONES SECRETOS · SOLO PARA AGUS</span>
+            <span class="bonus-mini-hint">Tocá y descubrí las referencias</span>
+          </div>
+
+          <!-- Escenario limpio para los huevos de pascua (nunca tapa texto!) -->
+          <div class="easter-egg-stage" id="easter-egg-stage" hidden>
+            <!-- Vista Magikarp -> Gyarados -->
+            <div class="egg-view" id="egg-view-magikarp" hidden>
+              <img
+                src="assets/pokemon/magikarp.png"
+                alt="Magikarp"
+                id="egg-magikarp-img"
+                class="egg-poke-img"
+                loading="lazy"
+                decoding="async"
+                draggable="false"
+              />
+              <span class="egg-heart-badge" id="egg-evo-heart" hidden>♥</span>
+              <p class="egg-caption" id="egg-magikarp-caption">
+                ¡Magikarp usó Salpicadura! …No pasó nada. (Tocá el botón 2 veces más)
+              </p>
+            </div>
+
+            <!-- Vista ¡IMPACTO! Cucaracha Anime -->
+            <div class="egg-view egg-view-impacto" id="egg-view-impacto" hidden>
+              <div class="impacto-speedlines" aria-hidden="true"></div>
+              <div class="impacto-stage-inner">
+                <svg viewBox="0 0 180 180" width="118" height="118" class="impacto-roach-svg" aria-hidden="true">
+                  <!-- Antenas dramáticas estilo anime -->
+                  <path d="M74 42 Q50 10 22 18" fill="none" stroke="#1D191A" stroke-width="4.5" stroke-linecap="round" />
+                  <path d="M106 42 Q130 10 158 18" fill="none" stroke="#1D191A" stroke-width="4.5" stroke-linecap="round" />
+                  <!-- Hombros y torso musculoso cómic tipo Terraformar -->
+                  <path d="M36 146 Q32 96 64 84 L116 84 Q148 96 144 146 Z" fill="#4B2E22" stroke="#1D191A" stroke-width="4.5" />
+                  <path d="M58 92 L90 112 L122 92" fill="none" stroke="#2D1A12" stroke-width="3.5" />
+                  <!-- Cabeza inexpresiva blanca/marrón estilo meme cucaracha anime -->
+                  <ellipse cx="90" cy="64" rx="28" ry="30" fill="#684130" stroke="#1D191A" stroke-width="4.5" />
+                  <ellipse cx="90" cy="68" rx="22" ry="22" fill="#EDE4D8" stroke="#1D191A" stroke-width="3" />
+                  <!-- Cejas súper serias y ojos fijos dramáticos -->
+                  <path d="M73 59 L86 63" stroke="#1D191A" stroke-width="4" stroke-linecap="round" />
+                  <path d="M107 59 L94 63" stroke="#1D191A" stroke-width="4" stroke-linecap="round" />
+                  <circle cx="80" cy="67" r="4.2" fill="#1D191A" />
+                  <circle cx="100" cy="67" r="4.2" fill="#1D191A" />
+                  <circle cx="81.2" cy="65.8" r="1.3" fill="#FFFFFF" />
+                  <circle cx="101.2" cy="65.8" r="1.3" fill="#FFFFFF" />
+                  <!-- Boca seria inexpresiva -->
+                  <path d="M81 80 Q90 78 99 80" fill="none" stroke="#1D191A" stroke-width="3" stroke-linecap="round" />
+                  <!-- Puño gigante de impacto -->
+                  <circle cx="142" cy="118" r="21" fill="#684130" stroke="#1D191A" stroke-width="4.5" />
+                  <path d="M132 114 L150 114 M134 123 L148 123" stroke="#2D1A12" stroke-width="3" stroke-linecap="round" />
+                </svg>
+                <div class="impacto-word">¡¡IMPACTO!!</div>
+                <p class="egg-caption">¡Un golpe de amor directo al corazón 2027! 💥</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="bonus-secrets-grid">
+            <button type="button" id="btn-egg-magikarp" class="bonus-action-btn">
+              🎣 Pokébola Secreta
+            </button>
+            <button type="button" id="btn-egg-impacto" class="bonus-action-btn">
+              🪲 ¡IMPACTO!
+            </button>
+            <button type="button" id="btn-egg-trophy" class="bonus-action-btn">
+              🏆 Otro Trofeo PS5
+            </button>
+            <button type="button" id="btn-download-cert" class="bonus-action-btn bonus-action-red">
+              📥 Guardar Contrato 2027
+            </button>
+          </div>
+        </article>
+      </section>
     </div>
   </section>
 
