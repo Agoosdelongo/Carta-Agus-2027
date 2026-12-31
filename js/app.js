@@ -1607,10 +1607,6 @@
     btn.className = `card-cameo cameo-actor${def.duo ? " card-cameo-duo" : ""}${def.battle ? " is-battle-" + def.battle : ""}${extraClass ? " " + extraClass : ""}`;
     btn.setAttribute("aria-label", def.name);
 
-    const bubble = document.createElement("span");
-    bubble.className = "card-cameo-bubble";
-    bubble.textContent = def.quote;
-
     const wrap = document.createElement("span");
     wrap.className = "card-cameo-img-wrap";
 
@@ -1622,10 +1618,8 @@
     img.draggable = false;
     wrap.appendChild(img);
 
-    btn.appendChild(bubble);
     btn.appendChild(wrap);
 
-    let tapCount = 0;
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
       playRePickupSound();
@@ -1633,10 +1627,6 @@
       void btn.offsetWidth;
       btn.classList.add("is-tapped");
       setTimeout(() => btn.classList.remove("is-tapped"), 520);
-      if (def.taps && def.taps.length) {
-        bubble.textContent = def.taps[tapCount % def.taps.length];
-        tapCount += 1;
-      }
       if (typeof onBattleTap === "function") onBattleTap();
     });
 
@@ -1651,7 +1641,7 @@
       if (leonEl) letterCard.appendChild(leonEl);
     }
 
-    // 2) Cada juego lleva su(s) personaje(s) Pixar montados directamente sobre su portada!
+    // 2) Cada juego lleva su(s) personaje(s) Pixar montados directamente sobre su portada (sin diálogos!)
     const blocks = Array.from(document.querySelectorAll("#view-yes .letter-game-block"));
     blocks.forEach((block) => {
       if (block.querySelector(".card-cameo")) return;
@@ -1671,25 +1661,15 @@
         const el = createCardCameo("colossus", "card-cameo-left");
         if (el) block.appendChild(el);
       } else if (name.includes("call of duty") || name.includes("mortal kombat")) {
-        // Duelo directo entre Ghost (sobre Call of Duty) y Kano (sobre Mortal Kombat)!
+        // Duelo puramente visual entre Ghost (sobre Call of Duty) y Kano (sobre Mortal Kombat)!
         const battleBar = document.createElement("div");
         battleBar.className = "card-battle-fx";
         battleBar.setAttribute("aria-hidden", "true");
         battleBar.innerHTML =
-          '<span class="card-ghost-bolt"></span><span class="card-kano-laser"></span><span class="card-clash-tag">¡FATALITY! 🔴</span>';
-        const tagEl = battleBar.querySelector(".card-clash-tag");
+          '<span class="card-ghost-bolt"></span><span class="card-kano-laser"></span>';
 
-        const triggerClash = () => {
-          if (!tagEl) return;
-          tagEl.textContent = clashWords[clashWordIdx % clashWords.length];
-          clashWordIdx += 1;
-          battleBar.classList.remove("is-clash");
-          void battleBar.offsetWidth;
-          battleBar.classList.add("is-clash");
-        };
-
-        const ghostEl = createCardCameo("ghost", "card-cameo-ghost", triggerClash);
-        const kanoEl = createCardCameo("kano", "card-cameo-kano", triggerClash);
+        const ghostEl = createCardCameo("ghost", "card-cameo-ghost");
+        const kanoEl = createCardCameo("kano", "card-cameo-kano");
         block.appendChild(battleBar);
         if (ghostEl) block.appendChild(ghostEl);
         if (kanoEl) block.appendChild(kanoEl);
