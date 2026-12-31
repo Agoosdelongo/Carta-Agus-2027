@@ -2607,41 +2607,27 @@ body {
   margin-top: 18px;
 }
 
-/* Bloques de videojuegos integrados en la carta (espacio amplio arriba para que NINGÚN personaje tape texto!) */
+/* Bloques de videojuegos integrados suavemente en la carta (sin recuadros duros!) */
 .letter-game-block {
   position: relative;
-  margin: 114px 0 34px;
-  padding: 20px 16px 20px;
-  background: #ffffff;
-  border: 2px solid var(--red-border);
-  border-radius: 10px;
-  box-shadow: 5px 5px 0 rgba(200, 30, 43, 0.1), 0 10px 24px rgba(29, 25, 26, 0.05);
+  margin: 108px 0 38px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 14px;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   overflow: visible;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .letter-game-block-duo {
-  margin-top: 114px;
+  margin-top: 108px;
 }
 
-.letter-game-block.is-agus-active {
-  border-color: rgba(200, 30, 43, 0.55);
-  box-shadow: 6px 6px 0 rgba(200, 30, 43, 0.18), 0 14px 28px rgba(200, 30, 43, 0.09);
-}
-
-.letter-game-block::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 16px;
-  right: 16px;
-  height: 3px;
-  background: linear-gradient(90deg, var(--red) 0%, rgba(200, 30, 43, 0.25) 60%, transparent 100%);
-  border-radius: 0 0 3px 3px;
-  pointer-events: none;
+.letter-game-block.is-agus-active .letter-game-thumb {
+  box-shadow: 0 18px 34px -8px rgba(200, 30, 43, 0.26), 0 6px 14px rgba(29, 25, 26, 0.08);
 }
 
 .letter-game-media {
@@ -2660,19 +2646,27 @@ body {
   display: block;
   width: 100%;
   padding: 0;
-  border: 2px solid #e7dcde;
-  border-radius: 8px;
+  border: none;
+  border-radius: 14px;
   overflow: hidden;
-  background: #1d191a;
+  background: #ffffff;
   cursor: pointer;
-  box-shadow: 0 8px 18px rgba(29, 25, 26, 0.12);
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.22s ease;
+  box-shadow: 0 16px 30px -10px rgba(29, 25, 26, 0.2), 0 4px 10px rgba(29, 25, 26, 0.06);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+}
+
+/* Degradado suave en el borde inferior para que la portada se funda delicadamente con la carta */
+.letter-game-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 64%, rgba(255, 255, 255, 0.55) 88%, rgba(255, 255, 255, 0.94) 100%);
+  pointer-events: none;
 }
 
 .letter-game-thumb:hover {
   transform: translateY(-2px);
-  border-color: var(--red);
-  box-shadow: 0 12px 24px rgba(200, 30, 43, 0.18);
+  box-shadow: 0 20px 36px -8px rgba(200, 30, 43, 0.24), 0 6px 14px rgba(29, 25, 26, 0.08);
 }
 
 .letter-game-thumb img {
@@ -2689,25 +2683,24 @@ body {
 
 .letter-game-copy {
   min-width: 0;
-  padding: 2px 4px 0;
+  padding: 0 2px;
 }
 
 .letter-game-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 10px;
-  padding: 4px 10px;
-  border-radius: 4px;
-  background: var(--red-soft);
-  border: 1.5px solid var(--red-border);
+  margin-bottom: 8px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(200, 30, 43, 0.08);
+  border: none;
   color: var(--red);
   font-family: var(--font-pixel);
-  font-size: 0.64rem;
+  font-size: 0.62rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  box-shadow: 2px 2px 0 rgba(200, 30, 43, 0.1);
 }
 
 .letter-game-badge::before {
@@ -2725,9 +2718,9 @@ body {
 
 @media (max-width: 620px) {
   .letter-game-block {
-    margin: 66px 0 26px;
-    padding: 16px 12px 16px;
-    gap: 13px;
+    margin: 86px 0 30px;
+    padding: 0;
+    gap: 10px;
   }
 
   .letter-game-media-duo {
