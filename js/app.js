@@ -140,6 +140,9 @@
     } else {
       resetTypewriterContract();
     }
+    if (targetView !== viewYes && typeof stopPs5TrophyParade === "function") {
+      stopPs5TrophyParade();
+    }
     allViews.forEach((v) => {
       if (!v) return;
       const active = v === targetView;
@@ -1364,8 +1367,8 @@
 
     showView(viewYes);
     launchRedConfetti();
-    if (typeof showPs5Trophy === "function") {
-      setTimeout(() => showPs5Trophy(0), 650);
+    if (typeof startPs5TrophyParade === "function") {
+      startPs5TrophyParade(650);
     }
   }
 
@@ -1459,7 +1462,7 @@
   if (btnMoreConfetti) {
     btnMoreConfetti.addEventListener("click", () => {
       launchRedConfetti();
-      if (typeof showNextPs5Trophy === "function") showNextPs5Trophy();
+      if (typeof startPs5TrophyParade === "function") startPs5TrophyParade(150);
     });
   }
 
@@ -1899,6 +1902,10 @@
 
   let trophyIdx = 0;
   let trophyHideTimer = null;
+  let trophyNextTimer = null;
+  let trophyParadeActive = false;
+  const TROPHY_SHOW_MS = 5000;
+  const TROPHY_GAP_MS = 700;
 
   function playPs5TrophyBling() {
     const c = getSfxContext();
@@ -1941,9 +1948,40 @@
     } catch (_) {}
   }
 
-  function showPs5Trophy(index) {
+  function clearTrophyTimers() {
+    if (trophyHideTimer) {
+      clearTimeout(trophyHideTimer);
+      trophyHideTimer = null;
+    }
+    if (trophyNextTimer) {
+      clearTimeout(trophyNextTimer);
+      trophyNextTimer = null;
+    }
+  }
+
+  function stopPs5TrophyParade() {
+    trophyParadeActive = false;
+    clearTrophyTimers();
+    if (trophyToast) {
+      trophyToast.classList.remove("is-visible");
+      trophyToast.setAttribute("aria-hidden", "true");
+    }
+  }
+
+  function showPs5Trophy(index, options) {
     if (!trophyToast) return;
-    const t = FUNNY_TROPHIES[index % FUNNY_TROPHIES.length];
+    const opts = options || {};
+    if (!opts.keepParade) {
+      trophyParadeActive = false;
+      clearTrophyTimers();
+    } else if (trophyHideTimer) {
+      clearTimeout(trophyHideTimer);
+      trophyHideTimer = null;
+    }
+
+    const safeIdx = ((index % FUNNY_TROPHIES.length) + FUNNY_TROPHIES.length) % FUNNY_TROPHIES.length;
+    trophyIdx = safeIdx;
+    const t = FUNNY_TROPHIES[safeIdx];
     if (trophyIconEl) trophyIconEl.textContent = t.icon;
     if (trophyKickerEl) trophyKickerEl.textContent = t.kicker;
     if (trophyTitleEl) trophyTitleEl.textContent = t.title;
@@ -1953,11 +1991,48 @@
     trophyToast.classList.add("is-visible");
     trophyToast.setAttribute("aria-hidden", "false");
 
-    if (trophyHideTimer) clearTimeout(trophyHideTimer);
     trophyHideTimer = setTimeout(() => {
       trophyToast.classList.remove("is-visible");
       trophyToast.setAttribute("aria-hidden", "true");
-    }, 4400);
+      trophyHideTimer = null;
+      if (typeof opts.onDone === "function") {
+        opts.onDone();
+      }
+    }, TROPHY_SHOW_MS);
+  }
+
+  function startPs5TrophyParade(initialDelayMs) {
+    if (!trophyToast) return;
+    stopPs5TrophyParade();
+    trophyParadeActive = true;
+
+    const runStep = (idx) => {
+      if (!trophyParadeActive) return;
+      if (!viewYes || !viewYes.classList.contains("view-active")) {
+        stopPs5TrophyParade();
+        return;
+      }
+      if (idx >= FUNNY_TROPHIES.length) {
+        trophyParadeActive = false;
+        return;
+      }
+      showPs5Trophy(idx, {
+        keepParade: true,
+        onDone: () => {
+          if (!trophyParadeActive) return;
+          trophyNextTimer = setTimeout(() => {
+            trophyNextTimer = null;
+            runStep(idx + 1);
+          }, TROPHY_GAP_MS);
+        }
+      });
+    };
+
+    const delay = typeof initialDelayMs === "number" ? initialDelayMs : 350;
+    trophyNextTimer = setTimeout(() => {
+      trophyNextTimer = null;
+      runStep(0);
+    }, delay);
   }
 
   function showNextPs5Trophy() {
