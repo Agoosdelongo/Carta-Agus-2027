@@ -3129,12 +3129,15 @@ body {
   opacity: 1;
 }
 
+.buddy-sprite-stage.has-fluid-2d .buddy-sprite-img,
 .buddy-sprite-stage.has-webgl-3d .buddy-sprite-img,
 .buddy-sprite-stage.has-three-3d .buddy-sprite-img,
+.buddy-sprite-stage.has-three-3d .buddy-fluid-canvas,
 .buddy-sprite-stage.has-three-3d .buddy-3d-canvas {
   opacity: 0 !important;
 }
 
+.buddy-fluid-canvas,
 .buddy-3d-canvas,
 .buddy-three-canvas {
   position: absolute;
@@ -3146,10 +3149,12 @@ body {
   transition: opacity 0.18s ease;
 }
 
+.buddy-fluid-canvas,
 .buddy-3d-canvas {
-  filter: drop-shadow(0 12px 14px rgba(24, 18, 20, 0.22));
+  filter: drop-shadow(0 10px 12px rgba(24, 18, 20, 0.18));
 }
 
+.buddy-sprite-stage.has-fluid-2d .buddy-fluid-canvas,
 .buddy-sprite-stage.has-webgl-3d .buddy-3d-canvas,
 .buddy-sprite-stage.has-three-3d .buddy-three-canvas {
   opacity: 1;
@@ -3352,6 +3357,7 @@ body {
    ========================================================= */
 @media (max-width: 820px), (pointer: coarse) {
   .buddy-sprite-img,
+  .buddy-fluid-canvas,
   .buddy-3d-canvas {
     filter: none !important;
   }

@@ -49,6 +49,14 @@
     dance3_shades: 1.0
   };
 
+  // Coordenadas normalizadas de los ojos por pose (sin lentes) para parpadeo natural Pixar
+  const EYE_RIG = {
+    sit: { y: 0.278, lx: 0.362, rx: 0.638, ew: 0.082, eh: 0.044 },
+    wave: { y: 0.274, lx: 0.422, rx: 0.678, ew: 0.078, eh: 0.042 },
+    walk_right: { y: 0.264, lx: 0.405, rx: 0.665, ew: 0.082, eh: 0.042 },
+    walk_left: { y: 0.264, lx: 0.335, rx: 0.595, ew: 0.082, eh: 0.042 }
+  };
+
   const buddy = document.createElement("div");
   buddy.id = "pixel-agustin";
   buddy.className = "pixel-buddy";
@@ -72,13 +80,18 @@
   const spriteStage = document.createElement("div");
   spriteStage.className = "buddy-sprite-stage";
 
-  // Canvas WebGL 3D volumétrico para Agus (fallback suave mientras no haya .glb/.fbx)
-  const buddy3dCanvas = document.createElement("canvas");
-  buddy3dCanvas.className = "buddy-3d-canvas";
-  buddy3dCanvas.setAttribute("aria-hidden", "true");
-  spriteStage.appendChild(buddy3dCanvas);
+  // Canvas 2D fluido 60fps (Nivel A: mantiene 100% su carita exacta + parpadeo real + movimiento continuo + crossfade)
+  const buddyFluidCanvas = document.createElement("canvas");
+  buddyFluidCanvas.className = "buddy-fluid-canvas";
+  buddyFluidCanvas.setAttribute("aria-hidden", "true");
+  spriteStage.appendChild(buddyFluidCanvas);
+  const buddyFluidCtx = buddyFluidCanvas.getContext("2d");
+  let buddyFluidActive = false;
+  let fluidCanvasW = 0;
+  let fluidCanvasH = 0;
+  let fluidDpr = 1;
 
-  // Canvas Three.js 3D REAL (Opción 1: modelo .glb/.fbx PBR de estudio con rigging Mixamo)
+  // Canvas Three.js 3D REAL (Opción 2: modelo .glb/.fbx PBR de estudio con rigging Mixamo si el usuario los agrega)
   const buddyThreeCanvas = document.createElement("canvas");
   buddyThreeCanvas.className = "buddy-three-canvas";
   buddyThreeCanvas.setAttribute("aria-hidden", "true");
@@ -101,23 +114,161 @@
       .catch(() => {});
   }
 
-  // Esperar un tick a que el módulo ES de Three.js registre window.AgusThreeEngine
   setTimeout(bootThreeEngineIfPresent, 80);
   window.addEventListener("load", bootThreeEngineIfPresent);
-
-  // En celulares usamos los sprites Pixar 3D nativos acelerados por GPU (evita shader WebGL pesado a 60fps!)
-  const buddyDepthRenderer =
-    !isMobileLite && window.Depth3DEngine
-      ? window.Depth3DEngine.create(buddy3dCanvas, { preset: "character" })
-      : null;
-  let buddyWebglActive = false;
 
   let currentSpriteKey = "sit";
   let prevSpriteKey = "sit";
   let spriteBlendStart = 0;
-  const SPRITE_BLEND_MS = 180;
+  const SPRITE_BLEND_MS = 230;
 
-  // Pre-cargar las poses intactas (en móvil las poses con lentes se decodifican en segundo plano sin trabar el inicio)
+  function syncFluidCanvasSize() {
+    if (!buddyFluidCanvas || !buddyFluidCtx) return;
+    const dpr = isMobileLite
+      ? Math.min(window.devicePixelRatio || 1, 1.5)
+      : Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(BUDDY_W * dpr);
+    const targetH = Math.round(BUDDY_H * dpr);
+    if (targetW === fluidCanvasW && targetH === fluidCanvasH && dpr === fluidDpr) return;
+    fluidCanvasW = targetW;
+    fluidCanvasH = targetH;
+    fluidDpr = dpr;
+    buddyFluidCanvas.width = targetW;
+    buddyFluidCanvas.height = targetH;
+    buddyFluidCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function drawFluidPose(ctx, key, alpha, tSec, beatFloat, mode) {
+    const img = spriteImgs[key];
+    if (!img || !img.complete || !img.naturalWidth || alpha <= 0.01) return;
+
+    const scaleFix = SPRITE_SCALES[key] || 1.0;
+    const fit = Math.min(BUDDY_W / img.naturalWidth, BUDDY_H / img.naturalHeight) * scaleFix;
+    const drawW = img.naturalWidth * fit;
+    const drawH = img.naturalHeight * fit;
+    const baseX = (BUDDY_W - drawW) * 0.5;
+    const baseY = BUDDY_H - drawH;
+
+    const strips = isMobileLite ? 18 : 24;
+    const srcStripH = img.naturalHeight / strips;
+    const dstStripH = drawH / strips;
+    const breath = Math.sin(tSec * 3.0);
+    const walkWave = state.walkPhase;
+    const danceWave = beatFloat * Math.PI;
+    const speedNorm = Math.min(1, Math.hypot(state.vx, state.vy) / 68);
+
+    // Cabeza rígida (0..0.42) para mantener la carita 100% nítida sin deformaciones!
+    let headShiftX = 0;
+    let headShiftY = 0;
+    if (mode === "waving") {
+      headShiftX = Math.sin(tSec * 4.4) * 1.6;
+      headShiftY = breath * 1.1;
+    } else if (mode === "dancing") {
+      headShiftX = Math.sin(danceWave) * 2.4;
+      headShiftY = Math.sin(danceWave * 2) * 1.5;
+    } else if (mode === "sitting") {
+      headShiftX = Math.sin(tSec * 1.6) * 1.0;
+      headShiftY = breath * 0.9;
+    } else if (mode === "walking") {
+      headShiftX = Math.sin(walkWave) * 1.2 * speedNorm;
+      headShiftY = -Math.abs(Math.sin(walkWave)) * 1.2 * speedNorm;
+    }
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.imageSmoothingEnabled = true;
+
+    for (let i = 0; i < strips; i++) {
+      const v = i / strips;
+      let ox = 0;
+      let oy = 0;
+      let sx = 1;
+
+      if (v <= 0.42) {
+        // Zona de cabeza: traslación uniforme limpia, cero deformación
+        ox = headShiftX;
+        oy = headShiftY;
+      } else if (v <= 0.68) {
+        // Zona torso / brazos: respiración suave y balanceo orgánico
+        const torsoT = (v - 0.42) / 0.26;
+        sx = 1 + breath * 0.013 * Math.sin(torsoT * Math.PI);
+        if (mode === "waving") {
+          ox = headShiftX * (1 - torsoT * 0.5) + Math.sin(tSec * 6.0 - torsoT) * 2.4;
+        } else if (mode === "dancing") {
+          ox = Math.sin(danceWave - torsoT * 1.4) * 4.0;
+          sx = 1 + Math.sin(danceWave * 2) * 0.022;
+        } else if (mode === "walking") {
+          ox = headShiftX * (1 - torsoT * 0.7) + Math.sin(walkWave + torsoT * 1.2) * 1.6 * speedNorm;
+        } else {
+          ox = headShiftX * (1 - torsoT * 0.65);
+        }
+        oy = headShiftY * (1 - torsoT * 0.5);
+      } else {
+        // Zona piernas / zapatillas: balanceo sentado, paso fluido caminando o groove bailando
+        const legT = (v - 0.68) / 0.32;
+        if (mode === "sitting") {
+          ox = Math.sin(tSec * 3.1) * 3.6 * legT;
+          oy = Math.cos(tSec * 3.1) * 1.1 * legT;
+        } else if (mode === "walking") {
+          ox = Math.sin(walkWave + legT * 2.1) * 4.8 * legT * speedNorm;
+        } else if (mode === "dancing") {
+          ox = Math.sin(danceWave - 1.4 - legT * 1.8) * 5.2 * legT;
+        } else if (mode === "waving") {
+          ox = Math.sin(tSec * 2.8) * 0.9 * legT;
+        }
+      }
+
+      const sw = drawW * sx;
+      ctx.drawImage(
+        img,
+        0, i * srcStripH, img.naturalWidth, srcStripH + 0.8,
+        baseX + ox - (sw - drawW) * 0.5,
+        baseY + oy + i * dstStripH,
+        sw,
+        dstStripH + 0.7
+      );
+    }
+
+    // Parpadeo natural Pixar cada ~3.6s (solo en poses sin lentes!)
+    const eyeSpec = EYE_RIG[key];
+    if (eyeSpec && alpha > 0.45) {
+      const cycle = tSec % 3.7;
+      if (cycle > 3.52) {
+        const blinkPhase = (cycle - 3.52) / 0.18; // 0 -> 1
+        const closeAmt = Math.sin(blinkPhase * Math.PI); // suave abrir y cerrar
+        if (closeAmt > 0.08) {
+          const ey = baseY + headShiftY + drawH * eyeSpec.y;
+          const ew = drawW * eyeSpec.ew;
+          const eh = drawH * eyeSpec.eh * closeAmt;
+          const lx = baseX + headShiftX + drawW * eyeSpec.lx;
+          const rx = baseX + headShiftX + drawW * eyeSpec.rx;
+
+          ctx.fillStyle = "#E2AE8C";
+          ctx.beginPath();
+          ctx.ellipse(lx, ey, ew, eh, 0, 0, Math.PI * 2);
+          ctx.ellipse(rx, ey, ew, eh, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Línea suave de pestaña cerrada
+          if (closeAmt > 0.55) {
+            ctx.strokeStyle = "#331F18";
+            ctx.lineWidth = Math.max(1.2, drawW * 0.015);
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.arc(lx, ey + eh * 0.15, ew * 0.82, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(rx, ey + eh * 0.15, ew * 0.82, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    ctx.restore();
+  }
+
+  // Pre-cargar las poses intactas (sirven de fuente para el motor fluido 60fps y fallback inmediato)
   const spriteImgs = {};
   Object.keys(SPRITES).forEach((key) => {
     const img = document.createElement("img");
@@ -130,18 +281,8 @@
     img.draggable = false;
     img.className = "buddy-sprite-img";
     if (key === "sit") img.classList.add("is-active");
-    const tryRegister = () => {
-      if (buddyDepthRenderer && buddyDepthRenderer.registerImage(key, img, SPRITE_SCALES[key])) {
-        if (key === currentSpriteKey) {
-          buddyWebglActive = true;
-          spriteStage.classList.add("has-webgl-3d");
-        }
-      }
-    };
-    img.addEventListener("load", tryRegister);
     spriteStage.appendChild(img);
     spriteImgs[key] = img;
-    if (img.complete && img.naturalWidth > 0) tryRegister();
   });
 
   // Reflejo rojo LED sutil sobre su pierna/zapatilla izquierda cuando está sentado en la PS5
@@ -1540,65 +1681,26 @@
         cursorLookX,
         cursorLookY
       });
-    } else if (buddyDepthRenderer && !buddyDepthRenderer.isBroken()) {
-      // 2) Fallback: motor WebGL 3D volumétrico con acabado mate Pixar (cero plástico brillante)
-      if (!buddyDepthRenderer.hasKey(currentSpriteKey) && spriteImgs[currentSpriteKey]) {
-        buddyDepthRenderer.registerImage(currentSpriteKey, spriteImgs[currentSpriteKey], SPRITE_SCALES[currentSpriteKey]);
-      }
-      if (buddyDepthRenderer.hasKey(currentSpriteKey)) {
-        if (!buddyWebglActive) {
-          buddyWebglActive = true;
-          spriteStage.classList.add("has-webgl-3d");
+    } else if (buddyFluidCtx) {
+      // 2) Nivel A: Motor fluido 60fps 2D (conserva 100% la carita exacta + parpadeo real + movimiento continuo + crossfade)
+      const curImg = spriteImgs[currentSpriteKey];
+      if (curImg && curImg.complete && curImg.naturalWidth > 0) {
+        if (!buddyFluidActive) {
+          buddyFluidActive = true;
+          spriteStage.classList.add("has-fluid-2d");
         }
-        buddyDepthRenderer.resize(BUDDY_W, BUDDY_H);
+        syncFluidCanvasSize();
+        buddyFluidCtx.clearRect(0, 0, BUDDY_W, BUDDY_H);
 
-        // Interacción 3D sutil con el puntero del mouse (Agus gira volumen y luz hacia donde mirás!)
-        let cursorLookX = 0;
-        let cursorLookY = 0;
-        if (hasMousePos) {
-          const bCx = state.x + BUDDY_W * 0.5;
-          const bCy = state.y + BUDDY_H * 0.4;
-          cursorLookX = Math.max(-1, Math.min(1, (lastMouseX - bCx) / 260));
-          cursorLookY = Math.max(-1, Math.min(1, (lastMouseY - bCy) / 260));
+        const rawMix = Math.max(0, Math.min(1, (now - spriteBlendStart) / SPRITE_BLEND_MS));
+        const mixT = 1 - Math.pow(1 - rawMix, 2); // ease-out suave
+
+        if (prevSpriteKey !== currentSpriteKey && mixT < 0.99) {
+          drawFluidPose(buddyFluidCtx, prevSpriteKey, 1 - mixT, tSec, beatFloat, state.mode);
+          drawFluidPose(buddyFluidCtx, currentSpriteKey, mixT, tSec, beatFloat, state.mode);
+        } else {
+          drawFluidPose(buddyFluidCtx, currentSpriteKey, 1, tSec, beatFloat, state.mode);
         }
-
-        const tiltX = Math.max(-1, Math.min(1, state.visYaw / 20 + cursorLookX * 0.45));
-        const tiltY = Math.max(-1, Math.min(1, -state.visPitch / 18 + cursorLookY * 0.35));
-
-        const mixT = Math.max(0, Math.min(1, (now - spriteBlendStart) / SPRITE_BLEND_MS));
-        const darkMode = false;
-
-        const seatedOnPs5 = state.mode === "sitting" && state.seatKind === "joystick";
-        const dancingNow = state.mode === "dancing" && musicOn;
-        let ledIntensity = 0;
-        let ledPos = [-0.12, 0.78, 0.3];
-        if (seatedOnPs5) {
-          // Luz puntual roja desde la ranura LED del touchpad iluminando su jean y zapa izquierda!
-          ledIntensity = 0.62 + 0.32 * Math.sin(tSec * 2.6);
-          ledPos = [-0.14, 0.78, 0.26];
-        } else if (dancingNow) {
-          // Luces techno rítmicas recorriendo su relieve 3D en cada beat
-          const clubSide = Math.sin(beatFloat * Math.PI * 0.5);
-          ledIntensity = 0.4 + 0.36 * Math.pow(Math.sin(beatPhase * Math.PI), 0.7);
-          ledPos = [0.5 + clubSide * 0.75, 0.42, 0.34];
-        }
-
-        buddyDepthRenderer.render({
-          keyA: buddyDepthRenderer.hasKey(prevSpriteKey) && mixT < 1 ? prevSpriteKey : currentSpriteKey,
-          keyB: currentSpriteKey,
-          mix: mixT < 1 ? mixT : 0,
-          tiltX,
-          tiltY,
-          depthScale: 0.012,
-          pad: 0.0,
-          darkMode,
-          specular: 0.1,
-          rim: 0.24,
-          keyLight: [-0.52 + cursorLookX * 0.24, -0.62 + cursorLookY * 0.18, 0.76],
-          ledPos,
-          ledIntensity,
-          ledColor: [1.0, 0.16, 0.24]
-        });
       }
     }
 
