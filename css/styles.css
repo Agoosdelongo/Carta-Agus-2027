@@ -2553,7 +2553,7 @@ body {
   border-radius: var(--radius-lg);
   padding: 10px;
   box-shadow: var(--shadow-card);
-  margin-top: 116px;
+  margin-top: 112px;
   margin-bottom: 42px;
   overflow: visible;
 }
@@ -2607,10 +2607,10 @@ body {
   margin-top: 18px;
 }
 
-/* Bloques de videojuegos integrados en la carta (espacio amplio arriba para que NINGÚN personaje ni globito tape texto!) */
+/* Bloques de videojuegos integrados en la carta (espacio amplio arriba para que NINGÚN personaje tape texto!) */
 .letter-game-block {
   position: relative;
-  margin: 122px 0 36px;
+  margin: 114px 0 34px;
   padding: 20px 16px 20px;
   background: #ffffff;
   border: 2px solid var(--red-border);
@@ -2624,7 +2624,7 @@ body {
 }
 
 .letter-game-block-duo {
-  margin-top: 122px;
+  margin-top: 114px;
 }
 
 .letter-game-block.is-agus-active {
@@ -3402,13 +3402,14 @@ body {
 
 /* =========================================================
    CAMEOS PIXAR 3D MONTADOS SOBRE SUS PORTADAS + DUELO GHOST VS KANO
-   (Posicionamiento limpio: CERO superposición con títulos o párrafos!)
+   (Altura fija compacta acorde a Agus: CERO superposición con títulos o textos!)
    ========================================================= */
 .card-cameo {
   position: absolute;
-  bottom: calc(100% - 4px);
+  bottom: calc(100% - 3px);
   z-index: 12;
-  width: 88px;
+  height: 86px;
+  width: auto;
   border: none;
   background: transparent;
   padding: 0;
@@ -3420,14 +3421,14 @@ body {
 }
 
 .card-cameo-duo {
-  width: 120px;
+  height: 78px;
 }
 
-/* Leon saludando arriba a la izquierda de la carta (sin tocar el título de arriba) */
+/* Leon saludando arriba a la izquierda de la carta (bien separado del título de arriba) */
 .card-cameo-leon {
   left: 16px;
-  bottom: calc(100% - 4px);
-  width: 90px;
+  bottom: calc(100% - 3px);
+  height: 86px;
 }
 
 /* Personaje de cada juego en la esquina superior izquierda (Agus se sienta en la derecha!) */
@@ -3437,18 +3438,19 @@ body {
 
 /* Duelo Call of Duty (Ghost izq) vs Mortal Kombat (Kano centro-der), dejando a Agus en la esquina der */
 .card-cameo-ghost {
-  left: 6%;
-  width: 86px;
+  left: 8%;
+  height: 84px;
 }
 
 .card-cameo-kano {
-  left: 50%;
-  width: 86px;
+  left: 52%;
+  height: 84px;
 }
 
 .card-cameo-img-wrap {
   display: block;
-  width: 100%;
+  height: 100%;
+  width: auto;
   transform-origin: center bottom;
   animation: cameoIdleWave 2.8s ease-in-out infinite;
 }
@@ -3466,55 +3468,18 @@ body {
 }
 
 .card-cameo img {
-  width: 100%;
-  height: auto;
+  height: 100%;
+  width: auto;
   display: block;
   user-select: none;
-  filter: drop-shadow(0 8px 10px rgba(29, 25, 26, 0.22));
+  filter: drop-shadow(0 6px 8px rgba(29, 25, 26, 0.2));
 }
 
-/* Globito al COSTADO DERECHO del personaje (en el espacio libre entre el personaje y Agus -> nunca tapa texto de arriba!) */
-.card-cameo-bubble {
-  position: absolute;
-  top: 10px;
-  left: calc(100% + 8px);
-  max-width: min(44vw, 195px);
-  width: max-content;
-  padding: 5px 9px;
-  border-radius: 9px;
-  background: #ffffff;
-  border: 2px solid var(--red);
-  box-shadow: 3px 3px 0 rgba(200, 30, 43, 0.18), 0 4px 12px rgba(29, 25, 26, 0.1);
-  font-family: var(--font-pixel);
-  font-size: 0.48rem;
-  font-weight: 700;
-  line-height: 1.35;
-  color: var(--ink);
-  text-align: center;
-  white-space: normal;
-  pointer-events: none;
-}
-
-/* En el duelo Ghost vs Kano los globitos salen arriba de cada uno dentro del margen extra de 152px */
-.card-cameo-ghost .card-cameo-bubble,
-.card-cameo-kano .card-cameo-bubble {
-  top: auto;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: min(38vw, 160px);
-}
-
-.card-cameo-ghost .card-cameo-bubble {
-  left: 0;
-  transform: none;
-}
-
-/* Rayo láser rojo de Kano y tiro azul de Ghost directamente entre las dos portadas */
+/* Rayo láser rojo de Kano y tiro azul de Ghost alineados a la altura del ojo biónico y el blaster */
 .card-battle-fx {
   position: absolute;
-  top: -50px;
-  left: 18%;
+  top: -54px;
+  left: 19%;
   right: 42%;
   height: 28px;
   pointer-events: none;
@@ -3611,29 +3576,30 @@ body {
 
 @media (max-width: 640px) {
   .romantic-letter-card {
-    margin-top: 98px;
+    margin-top: 86px;
   }
 
   .letter-game-block {
-    margin: 102px 0 30px;
+    margin: 88px 0 28px;
   }
 
   .letter-game-block-duo {
-    margin-top: 132px;
+    margin-top: 88px;
   }
 
   .card-cameo {
-    width: 68px;
-    bottom: calc(100% - 3px);
+    height: 64px;
+    width: auto;
+    bottom: calc(100% - 2px);
   }
 
   .card-cameo-duo {
-    width: 94px;
+    height: 58px;
   }
 
   .card-cameo-leon {
     left: 10px;
-    width: 70px;
+    height: 64px;
   }
 
   .card-cameo-left {
@@ -3641,37 +3607,22 @@ body {
   }
 
   .card-cameo-ghost {
-    left: 3%;
-    width: 64px;
+    left: 4%;
+    height: 62px;
   }
 
   .card-cameo-kano {
-    left: 42%;
-    width: 64px;
+    left: 44%;
+    height: 62px;
   }
 
   .card-cameo img {
     filter: none;
   }
 
-  .card-cameo-bubble {
-    font-size: 0.41rem;
-    padding: 4px 6px;
-    top: 6px;
-    left: calc(100% + 5px);
-    max-width: 122px;
-  }
-
-  .card-cameo-ghost .card-cameo-bubble,
-  .card-cameo-kano .card-cameo-bubble {
-    top: auto;
-    bottom: calc(100% + 4px);
-    max-width: 112px;
-  }
-
   .card-battle-fx {
     top: -40px;
-    left: 18%;
+    left: 19%;
     right: 46%;
   }
 }
