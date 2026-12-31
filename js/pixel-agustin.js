@@ -663,6 +663,7 @@
     ".mini-play-btn",
     ".letter-game-thumb",
     ".polaroid-frame",
+    ".cameo-actor",
     ".re-prop-btn",
     ".re-welcome-garland",
     ".typewriter-machine-wrap",

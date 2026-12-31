@@ -40,7 +40,12 @@
 
   setText("yes-stamp", cfg.apartadoSi.sello);
   setText("yes-title", cfg.apartadoSi.titulo);
-  setText("yes-subtitle", cfg.apartadoSi.subtitulo);
+  const yesSubEl = document.getElementById("yes-subtitle");
+  if (yesSubEl) {
+    const subTxt = (cfg.apartadoSi.subtitulo || "").trim();
+    yesSubEl.textContent = subTxt;
+    yesSubEl.hidden = !subTxt;
+  }
   setText("letter-saludo", cfg.apartadoSi.saludo);
   setText("letter-firma", cfg.apartadoSi.firma);
   setText("letter-nombre", cfg.apartadoSi.tuNombre);
@@ -144,6 +149,9 @@
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
     syncMiniPlayer();
+    if (typeof syncLetterCameos === "function") {
+      setTimeout(syncLetterCameos, 120);
+    }
   }
 
   const btnGoSongs = document.getElementById("btn-go-songs");
@@ -434,12 +442,22 @@
   });
   initAmbientShapes();
 
-  function drawAmbientSymbol(c, shape) {
+  const PS_ORIGINAL_COLORS = {
+    cross: "#3B82F6", // X azul PlayStation
+    tri: "#22C55E",   // △ verde PlayStation
+    sq: "#EC4899",    // □ rosa PlayStation
+    cir: "#EF4444",   // ○ rojo PlayStation
+    heart: "#C81E2B"
+  };
+
+  function drawAmbientSymbol(c, shape, usePsColors) {
     const s = shape.size;
-    const color = shape.isRed ? "#C81E2B" : "#7F7376";
+    const color = usePsColors
+      ? (PS_ORIGINAL_COLORS[shape.kind] || "#C81E2B")
+      : (shape.isRed ? "#C81E2B" : "#7F7376");
     c.strokeStyle = color;
     c.fillStyle = color;
-    c.lineWidth = Math.max(1.3, s * 0.14);
+    c.lineWidth = Math.max(usePsColors ? 1.8 : 1.3, s * (usePsColors ? 0.17 : 0.14));
     c.lineCap = "round";
     c.lineJoin = "round";
 
@@ -497,8 +515,9 @@
     lastPsLoopTime = now;
     const t = now * 0.001;
     const inIntro = viewIntro && viewIntro.classList.contains("view-active");
+    const inYes = viewYes && viewYes.classList.contains("view-active");
 
-    // 1. Actualizar partículas de fondo (en móvil a ~26fps y DPR 1 para máxima fluidez 60fps!)
+    // 1. Actualizar partículas de fondo (en la carta final se encienden los 4 colores originales de PlayStation!)
     const ambientMinInterval = isMobileLite ? 38 : 16;
     if (ambientCtx && now - lastAmbientDraw >= ambientMinInterval) {
       const ambDt = lastAmbientDraw ? Math.min(0.08, (now - lastAmbientDraw) / 1000) : dt;
@@ -521,11 +540,16 @@
         if (sh.x < -30) sh.x = w + 26;
         if (sh.x > w + 30) sh.x = -26;
 
+        // En la carta final mostramos solo △ ○ × □ en sus 4 colores icónicos de PlayStation!
+        if (inYes && sh.kind === "heart") continue;
+
         ambientCtx.save();
-        ambientCtx.globalAlpha = inIntro ? sh.alpha : sh.alpha * 0.5;
+        ambientCtx.globalAlpha = inYes
+          ? Math.min(0.32, sh.alpha * 1.95)
+          : (inIntro ? sh.alpha : sh.alpha * 0.5);
         ambientCtx.translate(sh.x - pxShift * sh.depth, sh.y - pyShift * sh.depth);
         ambientCtx.rotate(sh.angle);
-        drawAmbientSymbol(ambientCtx, sh);
+        drawAmbientSymbol(ambientCtx, sh, inYes);
         ambientCtx.restore();
       }
     }
@@ -1518,6 +1542,234 @@
   }
 
   renderGallery();
+
+  // =========================================================
+  // 7.5 CAMEOS PIXAR 3D EN LAS ORILLAS DE LA CARTA + KANO VS GHOST
+  // =========================================================
+  const cameosLayer = document.getElementById("letter-cameos-layer");
+  const CAMEO_DEFS = {
+    leon: {
+      side: "left",
+      name: "LEON",
+      img: "assets/cameos/leon.png",
+      quote: "¡Hola Agus! Leon reportándose 🌿",
+      taps: ["Traje hierba verde para todo el 2027 🌿", "¡Bienvenido al Save Room del amor! ♥"]
+    },
+    itt: {
+      side: "right",
+      duo: true,
+      name: "CODY & MAY",
+      img: "assets/cameos/it-takes-two.png",
+      quote: "¡El mejor equipo co-op del mundo! 🙌",
+      taps: ["¡Si se caen, se levantan juntos! ♥", "¡Nivel 2027 desbloqueado! 🙌"]
+    },
+    unravel: {
+      side: "left",
+      duo: true,
+      name: "UNRAVEL TWO",
+      img: "assets/cameos/unravel-two.png",
+      quote: "¡Conectados por un mismo hilo! ♥",
+      taps: ["¡Siempre tirando para el mismo lado! ♥", "¡Sosteniéndose uno al otro! 🧶"]
+    },
+    deadspace: {
+      side: "right",
+      name: "ISAAC",
+      img: "assets/cameos/dead-space.png",
+      quote: "¡Gracias Leon, todo bajo control! 🔦",
+      taps: ["¡Sin perderse en el mapa este 2027! 🔦", "¡Siempre te cubro la espalda! ♥"]
+    },
+    colossus: {
+      side: "left",
+      name: "WANDER",
+      img: "assets/cameos/colossus.png",
+      quote: "11 a 5... ¡pero qué equipazo! ⚔️",
+      taps: ["¡Con vos al mando no hay coloso imposible! ⚔️", "¡Paz total cuando agarrás el joystick! ♥"]
+    },
+    ghost: {
+      side: "left",
+      battle: "left",
+      name: "GHOST",
+      img: "assets/cameos/ghost.png",
+      quote: "¡1v1 ahora, Kano! 🎯",
+      taps: ["¡Cuidado con ese ojo láser! 🎯", "¡Revancha en Call of Duty! 😂"]
+    },
+    kano: {
+      side: "right",
+      battle: "right",
+      name: "KANO",
+      img: "assets/cameos/kano.png",
+      quote: "¡Fatality sin piedad! 🔴",
+      taps: ["¡Probá esquivar mi láser, Ghost! 🔴", "¡Al final siempre muertos de risa! 😂"]
+    }
+  };
+
+  const cameoNodes = {};
+  let battleFxEl = null;
+  let clashTagEl = null;
+  let activeCameoScene = "";
+  let clashWords = ["¡PEW! 💥", "¡FATALITY! 🔴", "¡1v1! 🎯", "¡REVANCHA! 😂"];
+  let clashWordIdx = 0;
+
+  function triggerBattleClash() {
+    if (!battleFxEl || !clashTagEl) return;
+    clashTagEl.textContent = clashWords[clashWordIdx % clashWords.length];
+    clashWordIdx += 1;
+    battleFxEl.classList.remove("is-clash");
+    void battleFxEl.offsetWidth;
+    battleFxEl.classList.add("is-clash");
+  }
+
+  function initLetterCameos() {
+    if (!cameosLayer) return;
+    cameosLayer.innerHTML = "";
+
+    Object.entries(CAMEO_DEFS).forEach(([key, def]) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `cameo-actor cameo-${def.side}${def.duo ? " cameo-actor-duo" : ""}${def.battle ? " is-battle-" + def.battle : ""}`;
+      btn.setAttribute("aria-label", def.name);
+
+      const bubble = document.createElement("span");
+      bubble.className = "cameo-bubble";
+      bubble.textContent = def.quote;
+
+      const wrap = document.createElement("span");
+      wrap.className = "cameo-img-wrap";
+
+      const img = document.createElement("img");
+      img.src = def.img;
+      img.alt = def.name;
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.draggable = false;
+      wrap.appendChild(img);
+
+      const tag = document.createElement("span");
+      tag.className = "cameo-name-tag";
+      tag.textContent = def.name;
+
+      btn.appendChild(bubble);
+      btn.appendChild(wrap);
+      btn.appendChild(tag);
+
+      let tapCount = 0;
+      btn.addEventListener("click", () => {
+        playRePickupSound();
+        btn.classList.remove("is-tapped");
+        void btn.offsetWidth;
+        btn.classList.add("is-tapped");
+        setTimeout(() => btn.classList.remove("is-tapped"), 520);
+        if (def.taps && def.taps.length) {
+          bubble.textContent = def.taps[tapCount % def.taps.length];
+          tapCount += 1;
+        }
+        if (key === "ghost" || key === "kano") {
+          triggerBattleClash();
+        }
+      });
+
+      cameosLayer.appendChild(btn);
+      cameoNodes[key] = { el: btn, bubble, defaultQuote: def.quote };
+    });
+
+    battleFxEl = document.createElement("div");
+    battleFxEl.className = "cameo-battle-fx";
+    battleFxEl.setAttribute("aria-hidden", "true");
+    battleFxEl.innerHTML =
+      '<span class="ghost-pew-bolt"></span><span class="kano-laser-beam"></span><span class="cameo-clash-tag">¡FATALITY! 🔴</span>';
+    clashTagEl = battleFxEl.querySelector(".cameo-clash-tag");
+    cameosLayer.appendChild(battleFxEl);
+  }
+
+  function applyCameoScene(sceneId) {
+    if (sceneId === activeCameoScene) return;
+    activeCameoScene = sceneId;
+
+    const sceneMap = {
+      none: [],
+      intro: [{ key: "leon", quote: "¡Hola Agus! Leon reportándose 🌿" }],
+      itt: [{ key: "itt", quote: "¡El mejor equipo co-op del mundo! 🙌" }],
+      unravel: [{ key: "unravel", quote: "¡Conectados por un mismo hilo! ♥" }],
+      deadspace: [
+        { key: "leon", quote: "¿Necesitás una hierba, Isaac? 🌿" },
+        { key: "deadspace", quote: "¡Gracias Leon, todo bajo control! 🔦" }
+      ],
+      colossus: [{ key: "colossus", quote: "11 a 5... ¡pero qué equipazo! ⚔️" }],
+      battle: [
+        { key: "ghost", quote: "¡1v1 ahora, Kano! 🎯" },
+        { key: "kano", quote: "¡Fatality sin piedad! 🔴" }
+      ]
+    };
+
+    const activeList = sceneMap[sceneId] || [];
+    const activeSet = new Map(activeList.map((item) => [item.key, item.quote]));
+
+    Object.entries(cameoNodes).forEach(([key, node]) => {
+      const show = activeSet.has(key);
+      node.el.classList.toggle("is-peeking", show);
+      if (show) {
+        node.bubble.textContent = activeSet.get(key) || node.defaultQuote;
+      }
+    });
+
+    if (battleFxEl) {
+      const isBattle = sceneId === "battle";
+      battleFxEl.classList.toggle("is-active", isBattle);
+      if (isBattle) {
+        setTimeout(triggerBattleClash, 480);
+      }
+    }
+  }
+
+  function syncLetterCameos() {
+    if (!cameosLayer || !viewYes || !viewYes.classList.contains("view-active")) {
+      applyCameoScene("none");
+      return;
+    }
+
+    const blocks = Array.from(document.querySelectorAll("#view-yes .letter-game-block"));
+    if (!blocks.length) {
+      applyCameoScene("intro");
+      return;
+    }
+
+    const focusY = window.innerHeight * 0.44;
+    let chosenScene = "intro";
+
+    // Detectar qué juego está cruzando la zona de lectura
+    for (let i = 0; i < blocks.length; i++) {
+      const r = blocks[i].getBoundingClientRect();
+      if (r.top <= focusY + 90) {
+        if (i === 0) chosenScene = "itt";
+        else if (i === 1) chosenScene = "unravel";
+        else if (i === 2) chosenScene = "deadspace";
+        else if (i === 3) chosenScene = "colossus";
+        else chosenScene = "battle";
+      }
+    }
+
+    // Si estamos cerca del tope superior, Leon da la bienvenida!
+    if (window.scrollY < 160) {
+      chosenScene = "intro";
+    }
+
+    applyCameoScene(chosenScene);
+  }
+
+  initLetterCameos();
+  let cameoScrollRaf = false;
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (cameoScrollRaf || !viewYes || !viewYes.classList.contains("view-active")) return;
+      cameoScrollRaf = true;
+      requestAnimationFrame(() => {
+        cameoScrollRaf = false;
+        syncLetterCameos();
+      });
+    },
+    { passive: true }
+  );
 
   // =========================================================
   // 8. CONFETI ROJO MINIMALISTA (CANVAS)

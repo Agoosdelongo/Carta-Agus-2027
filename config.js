@@ -54,8 +54,8 @@ window.PROYECTO_CONFIG = {
   // Pantalla 3: Apartado que se abre cuando aprieta "Sí"
   apartadoSi: {
     sello: "CONTRATO RENOVADO · 2027",
-    titulo: "Sabía que ibas a decir que sí",
-    subtitulo: "Oficialmente renovado un año más sin espacio personal.",
+    titulo: "Oficialmente renovado un año más sin espacio personal.",
+    subtitulo: "",
     saludo: "Para mi persona favorita,",
     parrafosCarta: [
       "Gracias por cada risa, por los abrazos y por hacer que los días con vos sean mucho más lindos. Sé que este año no ha sido el mejor para nosotros y nos tocó vivir algo duro, pero que con mucho amor vamos sanando de a poco; quizás a mí me cueste la vida sanar ese dolor, pero te tengo a vos como mi mejor compañero y gracias por eso, bebé.",
