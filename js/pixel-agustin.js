@@ -309,6 +309,7 @@
   const GUIDE_GAP_MS = 650;
   let bubbleTimer = null;
   let bubbleVisibleUntil = 0;
+  let cachedBubbleW = 220;
   let guideTimers = [];
 
   function clearGuideTimers() {
@@ -322,6 +323,7 @@
     bubble.textContent = text;
     bubble.classList.add("is-visible");
     bubble.setAttribute("aria-hidden", "false");
+    cachedBubbleW = bubble.offsetWidth || Math.min(window.innerWidth * 0.74, 222);
     bubbleVisibleUntil = performance.now() + dur;
     if (bubbleTimer) clearTimeout(bubbleTimer);
     bubbleTimer = setTimeout(() => {
@@ -671,24 +673,23 @@
     const h = Math.max(80, window.innerHeight - BUDDY_H - padY * 2);
 
     const rects = getProtectedButtonRects(true).slice();
-    // En pantallas amplias (compu/tablet), Agus evita pararse encima de la consola de música o del contrato
-    // y camina/baila libremente por los costados para NO tapar nunca el texto!
-    if (window.innerWidth >= 780) {
-      const centerCards = document.querySelectorAll(
-        "#view-songs.view-active .ps5-music-console, #view-contract.view-active .save-room-stage, #view-contract.view-active .re-welcome-garland"
-      );
-      centerCards.forEach((card) => {
-        const cr = card.getBoundingClientRect();
-        if (cr.width > 40 && cr.height > 40) {
-          rects.push({
-            left: cr.left - 14,
-            top: cr.top - 14,
-            right: cr.right + 14,
-            bottom: cr.bottom + 14
-          });
-        }
-      });
-    }
+    // Evitar tapar texto/tarjetas clave en PC/tablet y también en celular (hoja del contrato, título de canción y guirnalda)
+    const avoidSelector =
+      window.innerWidth >= 780
+        ? "#view-songs.view-active .ps5-music-console, #view-contract.view-active .save-room-stage, #view-contract.view-active .re-welcome-garland"
+        : "#view-songs.view-active .console-track-title, #view-songs.view-active .console-track-note, #view-contract.view-active .typewriter-paper, #view-contract.view-active .re-welcome-garland";
+    const centerCards = document.querySelectorAll(avoidSelector);
+    centerCards.forEach((card) => {
+      const cr = card.getBoundingClientRect();
+      if (cr.width > 40 && cr.height > 20) {
+        rects.push({
+          left: cr.left - 12,
+          top: cr.top - 12,
+          right: cr.right + 12,
+          bottom: cr.bottom + 12
+        });
+      }
+    });
     if (extraAvoidRect) {
       rects.push({
         left: extraAvoidRect.left - 18,
@@ -698,22 +699,31 @@
       });
     }
 
+    // En celular en el reproductor o Save Room, mantener a Agus en la franja inferior para no tapar el título ni la hoja
+    const activeV = getActiveViewName();
+    const narrowBottomBias =
+      window.innerWidth < 780 && (activeV === "songs" || activeV === "contract");
+    const minYPool = narrowBottomBias
+      ? Math.max(padY, window.innerHeight - BUDDY_H - 36)
+      : padY;
+    const hPool = Math.max(12, window.innerHeight - BUDDY_H - 14 - minYPool);
+
     let bestX = padX + Math.random() * w;
-    let bestY = padY + Math.random() * h;
+    let bestY = minYPool + Math.random() * hPool;
     let bestScore = Infinity;
 
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 28; i++) {
       const cx = padX + Math.random() * w;
-      const cy = padY + Math.random() * h;
+      const cy = minYPool + Math.random() * hPool;
       const overlap = totalOverlapWithProtected(cx, cy, rects);
       const distFromCur = Math.hypot(cx - state.x, cy - state.y);
-      const tooClosePenalty = distFromCur < 120 ? (120 - distFromCur) * 8 : 0;
-      const score = overlap * 12 + tooClosePenalty;
+      const tooClosePenalty = distFromCur < 95 ? (95 - distFromCur) * 8 : 0;
+      const score = overlap * 16 + tooClosePenalty;
       if (score < bestScore) {
         bestScore = score;
         bestX = cx;
         bestY = cy;
-        if (overlap === 0 && distFromCur >= 140) break;
+        if (overlap === 0 && distFromCur >= 110) break;
       }
     }
 
@@ -1147,6 +1157,10 @@
             pickNewTarget();
           }
         } else if (activeView === "songs" || activeView === "contract") {
+          if (state.mode === "sitting" && state.seatKind === "joystick") {
+            state.mode = musicOn ? "dancing" : "walking";
+            showSprite(musicOn ? "dance2_shades" : getWalkSpriteKey());
+          }
           setTimeout(() => {
             if (state.mode === "walking" || state.mode === "waving" || state.mode === "dancing") {
               pickNewTarget();
@@ -1492,20 +1506,29 @@
     state.shadowScale = damp(state.shadowScale, targetShadowSc, 14, dt);
 
     buddy.style.transform = `translate3d(${state.x.toFixed(1)}px, ${state.y.toFixed(1)}px, 0)`;
-    const wantBelow = state.y < 64;
-    const wantLeft = state.x < 95;
-    const wantRight = state.x + BUDDY_W > window.innerWidth - 95;
+    const wantBelow = state.y < 84;
     if (wantBelow !== state._prevBelow) {
       state._prevBelow = wantBelow;
       buddy.classList.toggle("bubble-below", wantBelow);
     }
-    if (wantLeft !== state._prevLeft) {
-      state._prevLeft = wantLeft;
-      buddy.classList.toggle("bubble-align-left", wantLeft);
+    // Clamp matemático de la burbuja usando clientWidth para que JAMÁS se recorte ni toque el scrollbar!
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    const estBubbleW = Math.min(vw - 16, cachedBubbleW || Math.min(vw * 0.74, 222));
+    const centerX = state.x + BUDDY_W * 0.5;
+    const halfB = estBubbleW * 0.5;
+    const minLeft = 8;
+    const maxRight = vw - 8;
+    let shiftX = 0;
+    if (centerX - halfB < minLeft) {
+      shiftX = minLeft - (centerX - halfB);
+    } else if (centerX + halfB > maxRight) {
+      shiftX = maxRight - (centerX + halfB);
     }
-    if (wantRight !== state._prevRight) {
-      state._prevRight = wantRight;
-      buddy.classList.toggle("bubble-align-right", wantRight);
+    const maxShift = Math.max(0, halfB - 18);
+    shiftX = Math.max(-maxShift, Math.min(maxShift, Math.round(shiftX)));
+    if (shiftX !== state._prevBubbleShift) {
+      state._prevBubbleShift = shiftX;
+      bubble.style.setProperty("--bubble-shift", `${shiftX}px`);
     }
     if (isMobileLite) {
       spriteStage.style.transform =

@@ -2134,7 +2134,7 @@ body {
   }
 
   .typewriter-assembly {
-    width: 72%;
+    width: 76%;
   }
 
   .typewriter-paper {
@@ -2142,12 +2142,12 @@ body {
   }
 
   .re-prop-ribbon {
-    width: 48px;
+    width: 46px;
     margin-bottom: 6px;
   }
 
   .re-prop-herb {
-    width: 56px;
+    width: 54px;
     margin-bottom: 4px;
   }
 
@@ -2157,10 +2157,71 @@ body {
   }
 
   .umbrella-stamp {
-    width: 74px;
-    height: 74px;
+    width: 72px;
+    height: 72px;
     right: 2px;
     bottom: 10px;
+  }
+}
+
+@media (max-width: 520px) {
+  .save-room-desk {
+    padding: 16px 6px 10px;
+  }
+
+  .typewriter-rig {
+    position: relative;
+    padding: 0 0 6px;
+    gap: 0;
+  }
+
+  .typewriter-assembly {
+    flex: 0 0 92%;
+    width: 92%;
+  }
+
+  .typewriter-paper {
+    padding: 10px 8px 22px;
+  }
+
+  .typewriter-paper .letter-eyebrow {
+    font-size: clamp(0.38rem, 1.9vw, 0.46rem);
+    padding: 2px 7px;
+    white-space: nowrap;
+  }
+
+  .typewriter-paper .proposal-title {
+    font-size: clamp(0.66rem, 3.1vw, 0.88rem);
+    line-height: 1.24;
+  }
+
+  .typewriter-paper .proposal-question {
+    font-size: clamp(0.74rem, 3vw, 0.88rem);
+  }
+
+  .re-prop-ribbon {
+    position: absolute;
+    left: 2px;
+    bottom: 4px;
+    width: 42px;
+    margin-bottom: 0;
+    z-index: 8;
+  }
+
+  .re-prop-herb {
+    position: absolute;
+    right: 2px;
+    bottom: 4px;
+    width: 48px;
+    margin-bottom: 0;
+    z-index: 8;
+  }
+
+  .umbrella-stamp {
+    width: 66px;
+    height: 66px;
+    right: 2px;
+    bottom: 8px;
   }
 }
 
@@ -2610,7 +2671,7 @@ body {
 /* Bloques de videojuegos integrados suavemente en la carta (sin recuadros duros!) */
 .letter-game-block {
   position: relative;
-  margin: 108px 0 38px;
+  margin: 116px 0 38px;
   padding: 0;
   background: transparent;
   border: none;
@@ -2623,7 +2684,7 @@ body {
 }
 
 .letter-game-block-duo {
-  margin-top: 108px;
+  margin-top: 116px;
 }
 
 .letter-game-block.is-agus-active .letter-game-thumb {
@@ -2645,11 +2706,12 @@ body {
   position: relative;
   display: block;
   width: 100%;
+  aspect-ratio: 460 / 215;
   padding: 0;
   border: none;
   border-radius: 14px;
   overflow: hidden;
-  background: #ffffff;
+  background: #f5eff0;
   cursor: pointer;
   box-shadow: 0 16px 30px -10px rgba(29, 25, 26, 0.2), 0 4px 10px rgba(29, 25, 26, 0.06);
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
@@ -2672,6 +2734,7 @@ body {
 .letter-game-thumb img {
   display: block;
   width: 100%;
+  height: 100%;
   aspect-ratio: 460 / 215;
   object-fit: cover;
   transition: transform 0.35s ease;
@@ -3173,10 +3236,10 @@ body {
   position: absolute;
   bottom: 100%;
   left: 50%;
-  transform: translate(-50%, 6px) scale(0.92);
+  transform: translate(calc(-50% + var(--bubble-shift, 0px)), 6px) scale(0.92);
   margin-bottom: 6px;
   padding: 8px 12px;
-  max-width: min(78vw, 256px);
+  max-width: min(76vw, 248px);
   width: max-content;
   background: #ffffff;
   border: 2px solid var(--red);
@@ -3194,40 +3257,11 @@ body {
   transition: opacity 0.22s ease, transform 0.22s ease;
 }
 
-.pixel-buddy.bubble-align-left .pixel-buddy-bubble {
-  left: 0;
-  transform: translate(0, 6px) scale(0.92);
-}
-
-.pixel-buddy.bubble-align-left .pixel-buddy-bubble.is-visible {
-  transform: translate(0, 0) scale(1);
-}
-
-.pixel-buddy.bubble-align-left .pixel-buddy-bubble::after {
-  left: 28px;
-}
-
-.pixel-buddy.bubble-align-right .pixel-buddy-bubble {
-  left: auto;
-  right: 0;
-  transform: translate(0, 6px) scale(0.92);
-}
-
-.pixel-buddy.bubble-align-right .pixel-buddy-bubble.is-visible {
-  transform: translate(0, 0) scale(1);
-}
-
-.pixel-buddy.bubble-align-right .pixel-buddy-bubble::after {
-  left: auto;
-  right: 28px;
-  transform: none;
-}
-
 .pixel-buddy-bubble::after {
   content: "";
   position: absolute;
   top: 100%;
-  left: 50%;
+  left: calc(50% - var(--bubble-shift, 0px));
   transform: translateX(-50%);
   border-width: 6px 5px 0 5px;
   border-style: solid;
@@ -3236,7 +3270,7 @@ body {
 
 .pixel-buddy-bubble.is-visible {
   opacity: 1;
-  transform: translate(-50%, 0) scale(1);
+  transform: translate(calc(-50% + var(--bubble-shift, 0px)), 0) scale(1);
 }
 
 .pixel-buddy.bubble-below .pixel-buddy-bubble {
@@ -3330,6 +3364,41 @@ body {
 
   .mini-player-title {
     max-width: calc(100vw - 120px);
+  }
+
+  .pixel-buddy-bubble {
+    max-width: min(74vw, 222px);
+    font-size: 0.54rem;
+    padding: 7px 10px;
+  }
+}
+
+@media (max-width: 400px) {
+  .ps-back-btn {
+    font-size: 0.54rem;
+    padding: 4px 10px 4px 5px;
+    gap: 6px;
+  }
+
+  .btn-outline-red {
+    font-size: 0.58rem;
+    padding: 7px 10px;
+  }
+
+  .bonus-card {
+    padding: 16px 12px;
+  }
+
+  .poke-arena {
+    padding: 12px 10px;
+  }
+
+  .poke-hud {
+    padding: 6px 8px;
+  }
+
+  .poke-name {
+    font-size: 0.5rem;
   }
 }
 
@@ -3569,15 +3638,15 @@ body {
 
 @media (max-width: 640px) {
   .romantic-letter-card {
-    margin-top: 86px;
+    margin-top: 90px;
   }
 
   .letter-game-block {
-    margin: 88px 0 28px;
+    margin: 92px 0 28px;
   }
 
   .letter-game-block-duo {
-    margin-top: 88px;
+    margin-top: 92px;
   }
 
   .card-cameo {
